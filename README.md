@@ -2,6 +2,8 @@
 
 Twenty landscape posters, 6 ft x 4 ft (72 x 48 in), each as PDF, SVG and PNG.
 
+Download them from the [releases page](https://github.com/git-poster/git-poster/releases/latest), or build them yourself (see Building).
+
 | No. | Poster | No. | Poster |
 |---|---|---|---|
 | 1 | Git at a glance | 11 | Inside Git |
