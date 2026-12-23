@@ -1,0 +1,212 @@
+@num 2
+@title Setup and configuration
+@subtitle Scopes, includes, aliases, environment variables and the settings worth knowing
+@group work
+@hero config
+@hero_h 560
+
+== The git config command
+git config list :: All values in effect
+git config list --show-origin --show-scope :: With the file and scope each came from
+git config get <name> :: Print the winning value
+git config get --all <name> :: Every value of a multi-valued key
+git config get --type=bool <name> :: Normalise: `yes`, `on` and `1` print as `true`
+git config get --default=<v> <name> :: Fall back when unset
+git config get --regexp --show-names "^alias\." :: Match names by pattern
+git config set <name> <value> :: Write to the local file
+git config set --append <name> <value> :: Add another value
+git config set --comment=<text> <name> <value> :: Leave a note on the same line
+git config unset <name> :: Remove it
+git config rename-section <old> <new> :: Rename a section
+git config remove-section <name> :: Delete a section
+git config edit --global :: Open the file in your editor
+Scope flags: `--system`, `--global`, `--local`, `--worktree`, `--file=<path>`, and `--blob=<rev>:<path>` for reading.
+> These subcommands date from Git 2.46. Older spellings such as `git config --get` and `git config --unset` still work.
+
+== File syntax
+```
+# ~/.gitconfig       comments start with # or ;
+[user]
+    name  = Ana Ruiz
+    email = ana@example.com
+[core]
+    editor = "code --wait"     # quote to keep spaces
+[remote "origin"]              # subsection: case-sensitive
+    url   = git@example.com:ana/demo.git
+    fetch = +refs/heads/*:refs/remotes/origin/*
+[alias]
+    last = log -1 --stat
+[fetch]
+    prune                      # no value means true
+[blame]
+    ignoreRevsFile = :(optional).git-blame-ignore-revs
+```
+Section and key names ignore case. Integers accept `k`, `m` and `g`. Paths expand `~/` and `~user/`. The prefix `:(optional)` ignores a missing file.
+
+== Conditional includes
+```
+[include]
+    path = ~/.config/git/common
+[includeIf "gitdir:~/work/"]
+    path = ~/.config/git/work
+[includeIf "onbranch:release/**"]
+    path = release.inc
+[includeIf "hasconfig:remote.*.url:https://example.com/**"]
+    path = ~/.config/git/example
+```
+gitdir:<pattern> :: The `.git` location matches; a trailing `/` covers everything below
+gitdir/i:<pattern> :: The same, ignoring case
+worktree:<pattern> :: The working tree location matches (2.56)
+onbranch:<pattern> :: The checked-out branch matches
+hasconfig:remote.*.url:<pattern> :: Some remote URL matches
+Relative include paths start from the file containing them.
+
+== A sound starting point
+```
+[init]      defaultBranch = main
+[pull]      ff = only              # never merge by surprise
+[push]      autoSetupRemote = true # first push sets upstream
+            followTags = true
+[fetch]     prune = true
+[merge]     conflictStyle = zdiff3
+[rebase]    autoSquash = true
+            autoStash = true
+            updateRefs = true
+[rerere]    enabled = true
+[diff]      algorithm = histogram
+            colorMoved = default
+            mnemonicPrefix = true
+[branch]    sort = -committerdate
+[tag]       sort = version:refname
+[commit]    verbose = true
+[column]    ui = auto
+[help]      autocorrect = prompt
+[transfer]  fsckObjects = true
+```
+Shown compactly; in a real file each key goes on its own line.
+
+== Core settings
+core.editor :: Editor for messages and todo lists
+core.pager :: Pager program; `less -FRX` quits on one screen
+core.autocrlf :: `true` on Windows gives CRLF files, LF in commits; `input` only converts on commit
+core.excludesFile :: Personal ignore file; default `~/.config/git/ignore`
+core.attributesFile :: Personal attributes file
+core.hooksPath :: Use hooks from this directory
+core.ignoreCase :: Set by `init`; do not change by hand
+core.fileMode :: Track the executable bit
+core.quotePath :: `false` prints non-ASCII paths as they are
+core.abbrev :: Minimum length of short hashes
+core.fsmonitor :: Built-in file watcher; speeds up `status`
+core.untrackedCache :: Remember untracked directories
+core.sshCommand :: The SSH command to use, for example with a given key
+core.commentString :: Comment prefix in messages; default `#`
+core.whitespace :: Which whitespace errors to flag
+
+== Branch, merge and push settings
+push.default :: `simple` (default), `current`, `upstream`, `matching`, `nothing`
+push.autoSetupRemote :: Same as `-u` on the first push
+push.useForceIfIncludes :: Make `--force-with-lease` safer
+remote.pushDefault :: Push here, whatever you fetch from
+pull.rebase :: `true`, `false`, `merges` or `interactive`
+pull.autoStash :: Stash local edits around a pull (2.51)
+branch.autoSetupMerge :: When new branches get an upstream
+merge.ff :: `only` or `false` to change the default
+merge.conflictStyle :: `merge`, `diff3` or `zdiff3`
+merge.tool, diff.tool :: Programs for `mergetool` and `difftool`
+rebase.missingCommitsCheck :: `warn` or `error` on deleted todo lines
+rerere.autoUpdate :: Stage files resolved from memory
+checkout.defaultRemote :: Which remote wins when several have the branch
+stash.index :: Make `stash pop` restore the index too (2.52)
+status.compareBranches :: Extra branches to compare in `status` (2.54)
+
+== Display settings
+color.ui :: `auto`, `always` or `never`
+color.diff.<slot> :: For example `color.diff.old = red bold`
+log.date :: Default date format, such as `iso` or `human`
+log.abbrevCommit, log.follow :: Defaults for `git log`
+format.pretty :: Default `--format`; define your own under `pretty.<name>`
+status.short, status.branch :: Compact status by default
+status.showUntrackedFiles :: `no`, `normal` or `all`
+diff.renames, diff.context :: Rename detection; context lines
+pager.<cmd> :: Pager on, off or a program, per command
+advice.<name> :: Turn off individual hints
+column.ui :: Lay out lists in columns
+
+== Aliases
+```
+$ git config set --global alias.st "status -sb"
+$ git config set --global alias.lg \
+    "log --graph --oneline --decorate --all"
+$ git config set --global alias.unstage "restore --staged --"
+$ git config set --global alias.recent \
+    "branch --sort=-committerdate --format='%(refname:short)'"
+# a leading ! runs a shell command from the top directory
+$ git config set --global alias.root "!pwd"
+$ git config set --global alias.save \
+    '!f() { git add -A && git commit -m "$*"; }; f'
+```
+An alias cannot replace a built-in command. Since 2.54 an `[alias "<name>"]` section with a `command` key allows names in any script. An executable called `git-foo` on your `PATH` becomes `git foo`.
+
+== Environment variables
+GIT_DIR, GIT_WORK_TREE :: Repository and working tree locations
+GIT_INDEX_FILE :: Use a different index, for scripts
+GIT_AUTHOR_NAME / EMAIL / DATE :: Override the author of a commit
+GIT_COMMITTER_NAME / EMAIL / DATE :: Override the committer
+GIT_EDITOR, GIT_SEQUENCE_EDITOR :: Editor; editor for the rebase todo list
+GIT_PAGER :: Pager; `cat` turns paging off
+GIT_SSH_COMMAND :: For example `ssh -i ~/.ssh/work`
+GIT_ASKPASS, GIT_TERMINAL_PROMPT=0 :: Password helper; never prompt
+GIT_CONFIG_GLOBAL, GIT_CONFIG_NOSYSTEM :: Replace the global file; skip the system one
+GIT_CEILING_DIRECTORIES :: Stop searching for `.git` above here
+GIT_TRACE, GIT_TRACE_CURL, GIT_TRACE_PACKET :: Debug output for commands, HTTP and protocol
+GIT_TRACE2_PERF :: Timings of every step
+GIT_OPTIONAL_LOCKS=0 :: For background tools that run `status`
+
+== Credentials
+credential.helper :: `cache` (memory), `store` (plain text file), `osxkeychain`, `wincred`, `libsecret`, or Git Credential Manager
+credential.<url>.username :: Account to use for one host
+credential.useHttpPath :: Separate credentials per repository path
+```
+$ git config set --global credential.helper \
+    "cache --timeout=3600"
+$ git config set --global \
+    url."git@example.com:".insteadOf "https://example.com/"
+```
+`url.<base>.insteadOf` rewrites addresses; `pushInsteadOf` does so for pushes only.
+! `credential-store` keeps passwords unencrypted in `~/.git-credentials`. Prefer a helper that uses the system keychain.
+
+== Two identities on one machine
+```
+# ~/.gitconfig
+[user]
+    useConfigOnly = true       # refuse to guess an identity
+[includeIf "gitdir:~/work/"]
+    path = ~/.gitconfig-work
+[includeIf "gitdir:~/oss/"]
+    path = ~/.gitconfig-oss
+# ~/.gitconfig-work
+[user]
+    email = ana@corp.example
+[core]
+    sshCommand = ssh -i ~/.ssh/id_work -o IdentitiesOnly=yes
+```
+Check with `git config get --show-origin user.email` and `git var GIT_AUTHOR_IDENT`.
+
+== Configuration in scripts
+git config get --type=int --default=10 app.limit :: Typed, with a fallback
+git config get --type=path <name> :: Expand `~`
+git config get --type=color <name> :: Turn into an escape sequence
+git config get --url=<url> http.proxy :: Best match for a URL
+git config list -z --name-only :: Names only, NUL between them
+git config set --type=bool <name> yes :: Store as `true`
+git config set --all --value=<regex> <name> <new> :: Replace the values that match
+git config get -f .gitmodules --all --regexp 'path$' :: Read another file in this format
+You may keep your own settings here: `myteam.reviewer = li` is valid.
+
+== When a setting has no effect
+- See every value and its file: `git config get --all --show-origin <name>`
+- A variable such as `GIT_EDITOR` or `GIT_PAGER` overrides it.
+- An `includeIf` pattern needs a trailing `/` to match a directory tree.
+- A single-valued key set twice uses the last; a list, such as `fetch` refspecs, uses all of them.
+- Values containing `#` or `;` need quotes.
+- `sudo git` reads the configuration of root, not yours.

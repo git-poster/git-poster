@@ -1,0 +1,211 @@
+@num 17
+@title What changed, 2014 to 2018
+@subtitle Git 2.0 to 2.19: safer defaults, worktrees, partial clone and protocol v2
+@group past
+@cols 4
+@order strict
+@badge 2.0 to 2.19
+@hero t17
+@hero_h 560
+
+== 2.0 (May 2014)
+Defaults changed after years of warnings:
+- `push.default` becomes `simple`: push only the current branch, to the same name.
+- `git add -u` and `git add -A` act on the whole tree.
+- `git add <path>` also stages deletions.
+Also new:
+- `commit.gpgsign` signs every commit.
+- `pull.ff`: choose whether merges may create merge commits.
+- Reachability bitmaps speed up serving clones.
+People who relied on the old `matching` mode sometimes pushed every branch by accident. The new default made `git push` predictable.
+
+
+== 2.1 (Aug 2014)
+- `git replace --graft` and `--edit`: change a commit's parents or content without rewriting.
+- `tag.sort`: choose the default order of tags.
+```
+$ git replace --graft <commit> <parent>
+$ git config tag.sort version:refname
+```
+Replaces the old `info/grafts` file, which Git 3.0 removes.
+
+
+== 2.2 (Nov 2014)
+- `git push --signed`: signed push certificates.
+- `git interpret-trailers`: add lines such as `Signed-off-by`.
+```
+$ git interpret-trailers \
+    --trailer 'Reviewed-by: Sam' msg.txt
+```
+
+
+== 2.3 (Feb 2015)
+- `receive.denyCurrentBranch` can be `updateInstead`: push to deploy.
+- `GIT_SSH_COMMAND`: use particular SSH options for one command.
+```
+# on the server: pushing updates the site
+$ git config receive.denyCurrentBranch \
+    updateInstead
+# on your machine: choose a key for one command
+$ GIT_SSH_COMMAND="ssh -i key" git fetch
+```
+
+
+== 2.4 (Apr 2015)
+- `git push --atomic`: update all refs or none.
+- `push.followTags`: send annotated tags along with their commits.
+- `git log --invert-grep`: show commits that do *not* match.
+- `git status -vv` shows staged and unstaged changes.
+```
+$ git push --atomic origin main v1.0
+$ git log --invert-grep --grep=WIP
+```
+
+
+== 2.5 (Jul 2015)
+- **`git worktree`**: several working trees for one repository.
+- `@{push}`: the branch that a push would update.
+```
+$ git worktree add ../fix v1.4
+```
+A second working directory in a second, with no new clone.
+
+
+== 2.6 (Sep 2015)
+- `log.follow`: follow renames for single files by default.
+- `git cat-file --batch-all-objects`: list every object, reachable or not.
+- Configurable severity for each `fsck` check.
+Teams with old, slightly malformed history could turn on checks for new data without rejecting the past.
+
+
+== 2.7 (Jan 2016)
+- `git branch` and `git tag` share the filters and formats of `git for-each-ref`.
+- `git worktree list`: show all worktrees.
+- `git remote get-url`: print the URL of a remote.
+```
+$ git branch --sort=-committerdate
+$ git tag --contains <commit> \
+    --sort=-taggerdate
+```
+
+
+== 2.8 (Mar 2016)
+- Submodules can be fetched in parallel.
+- `git config --show-origin`: see which file a setting comes from.
+- `user.useConfigOnly`: never guess a name and address.
+```
+$ git config --show-origin user.email
+file:/home/ana/.gitconfig   ana@example.com
+```
+
+
+== 2.9 (Jun 2016)
+- `core.hooksPath`: keep hooks in a directory of your choice.
+- Merging unrelated histories needs `--allow-unrelated-histories`.
+- `git rebase -x` without `-i`.
+- Rename detection on by default in `git diff`.
+```
+$ git config core.hooksPath .githooks
+$ git rebase -x "make test" main
+```
+
+
+== 2.10 (Sep 2016)
+- `git push --push-option`: send extra data to server hooks.
+- `core.sshCommand`: the same, as a permanent setting.
+- `log.showSignature`: always verify signatures when showing history.
+- `HEAD -> name` in `git log --decorate`.
+- Progress meters for long pushes.
+```
+$ git push -o ci.skip
+```
+Hosting services built features on push options: skip a build, open a merge request, set labels.
+
+
+== 2.11 (Nov 2016)
+- Short hashes grow with the size of the repository.
+- `filter.<driver>.process`: long-running filters, used by Git LFS.
+- `git stash pop 2` in place of the full name.
+Seven digits were no longer enough for large projects. The length now follows the number of objects: about twelve for the Linux kernel.
+
+
+== 2.12 (Feb 2017)
+- `git merge --continue`: one word to finish, as with rebase.
+- `git rebase --quit`: leave a rebase but stay where you are.
+- `%(trailers)` in `git log`: print trailers in any format.
+- `git grep` can recurse into submodules.
+- `protocol.allow`: choose which transports may be used.
+`--continue` works the same for merge, rebase, cherry-pick and revert. In a conflict there is only one word to remember.
+
+
+== 2.13 (May 2017)
+- **SHA-1 collision detection** by default, after SHAttered.
+- `includeIf`: conditional configuration.
+- `git stash push`, with pathspecs: stash only some files.
+- `:(attr)` pathspecs.
+```
+[includeIf "gitdir:~/work/"]
+    path = ~/.gitconfig-work
+```
+The first public SHA-1 collision was published in February 2017. Within months Git could recognise such files and refuse them.
+
+
+== 2.14 (Aug 2017)
+- PCRE v2.
+- `--indent-heuristic` becomes the default in `git diff`.
+- `status.showStash`: show the number of stashes in status.
+The indent heuristic shifts hunks so that they start at sensible lines, such as the beginning of a function or a blank line.
+
+
+== 2.15 (Oct 2017)
+- `git diff --color-moved`: moved lines get their own colour.
+- `git branch -c` copies a branch.
+- `git interpret-trailers --parse`: extract the trailers from a message.
+- `git rev-parse --is-shallow-repository`: for scripts and CI jobs.
+- `--no-optional-locks` for background `git status`.
+```
+$ git diff --color-moved=zebra
+```
+Reviewers can see at once that a block was only moved.
+
+
+== 2.16 (Jan 2018)
+- `core.fsmonitor`: let a file watcher speed up `git status`.
+- `git add --renormalize`: fix line endings in files already committed.
+- `git diff --anchored` and `--ignore-cr-at-eol`: keep a chosen line matched; hide CR changes.
+- `git describe <blob>` finds the commit and path.
+- `git stash save` deprecated for `git stash push`.
+```
+$ git describe 2a44f10
+v2.1-3-g9b03d71:src/main.c
+```
+
+
+== 2.17 (Apr 2018)
+- **Partial clone**, first version: `--filter=blob:none`.
+- `git worktree move` and `git worktree remove`: no more editing paths by hand.
+- `git log --find-object`: find the commits that added or removed an object.
+Work on partial clone was driven by very large repositories, where most files are never opened by most people.
+
+
+== 2.18 (Jun 2018)
+- **Wire protocol v2**: the server filters refs.
+- `commit-graph`: a cache for fast history walks.
+- `git rebase --rebase-merges`: replay merges as merges.
+- `working-tree-encoding`: store UTF-8, check out another encoding.
+```
+$ git -c protocol.version=2 ls-remote \
+    origin main
+```
+With the old protocol a server announces every ref, even if you want only one. Some projects have hundreds of thousands.
+
+
+== 2.19 (Sep 2018)
+- **`git range-diff`**: compare two versions of a patch series.
+- `branch.sort`: set the default order of branches.
+- `git grep --column`: show where in the line the match starts.
+- `checkout.defaultRemote`: which remote to prefer for an ambiguous branch name.
+```
+$ git range-diff main old-topic topic
+```
+Review what changed between two versions of a branch, commit by commit.

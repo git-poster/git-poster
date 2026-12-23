@@ -1,0 +1,182 @@
+@num 11
+@title Inside Git
+@subtitle Objects, refs, the index, packfiles, and the plumbing commands that work on them
+@group deep
+@hero objects
+@hero_h 800
+
+== Four kinds of object
+blob :: File contents and nothing else. No name, no mode
+tree :: One directory: mode, name and hash of each entry, sorted
+commit :: One tree, its parents, author, committer, message
+tag :: An annotated tag: target, its type, name, tagger, message
+Objects never change. Their name is the hash of their content, so equal content is stored once, and a commit hash vouches for the entire history behind it.
+
+== How a hash is made
+Hash a header of type, space, size and a NUL byte, followed by the content.
+```
+$ printf 'hello\n' | git hash-object --stdin
+ce013625030ba8dba906f756967f9e9ca394464a
+$ printf 'blob 6\0hello\n' | sha1sum
+ce013625030ba8dba906f756967f9e9ca394464a  -
+```
+The result is compressed with zlib and written to `.git/objects/ce/0136…`.
+
+== Looking at objects
+git cat-file -t <object> :: Type
+git cat-file -s <object> :: Size
+git cat-file -p <object> :: Content, readable
+git cat-file -e <object> :: Does it exist? Exit code only
+git ls-tree -r -l <tree> :: Everything in a tree, with sizes
+git ls-files -s :: Everything in the index, with hashes
+git cat-file --batch-check --batch-all-objects :: Every object with type and size
+git count-objects -vH :: Loose and packed totals
+git verify-pack -v <idx> :: Contents of a pack, with delta chains
+
+== A commit, raw
+```
+$ git cat-file -p HEAD
+tree 7e2a1f0c5b9d8e3f6a4c2b1d0e9f8a7b6c5d4e3f
+parent 51c8e90d1a2b3c4d5e6f708192a3b4c5d6e7f809
+author Ana Ruiz <ana@example.com> 1788250364 +0200
+committer Li Wei <li@example.com> 1788309001 +0800
+gpgsig -----BEGIN SSH SIGNATURE-----
+ U1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTk…
+ -----END SSH SIGNATURE-----
+
+Rank exact matches first
+```
+The signature is part of the commit, so it is part of the hash.
+
+== File modes in a tree
+|Mode|Meaning|
+|`100644`|Normal file|
+|`100755`|Executable file|
+|`120000`|Symbolic link; the blob holds the target|
+|`040000`|Directory, another tree|
+|`160000`|Submodule, a commit in another repository|
+Git records no owner, no time stamp, no other permission bits, and no empty directories.
+
+== Make a commit by hand
+```
+$ blob=$(echo "hi" | git hash-object -w --stdin)
+$ git update-index --add \
+    --cacheinfo 100644,$blob,hi.txt
+$ tree=$(git write-tree)
+$ commit=$(git commit-tree $tree -p HEAD -m "By hand")
+$ git update-ref refs/heads/main $commit
+```
+This is what `git add` and `git commit` do for you. Run `git mktree` to build a tree from text instead.
+
+== The .git directory
+HEAD :: `ref: refs/heads/<branch>`, or a hash
+config, config.worktree :: Settings
+description :: Used by GitWeb only
+index :: The staging area
+objects/<xx>/<rest> :: Loose objects, zlib-compressed
+objects/pack/ :: `.pack`, `.idx`, `.rev`, `.bitmap`, `.mtimes`
+objects/info/alternates :: Other object stores to borrow from
+objects/info/commit-graph :: Commit graph cache
+refs/heads, refs/tags, refs/remotes :: Loose refs
+packed-refs :: Many refs in one sorted file
+reftable/ :: All refs and reflogs, in the reftable format
+logs/ :: Reflogs
+hooks/, info/ :: Hooks; `exclude`, `attributes`, `sparse-checkout`
+shallow :: Where a shallow history is cut
+MERGE_MSG, MERGE_HEAD, rebase-merge/, sequencer/ :: Operations in progress
+modules/, worktrees/ :: Submodule repositories, linked worktrees
+*.lock :: Held while a file is rewritten, then renamed into place
+
+== Refs
+refs/heads/ :: Branches
+refs/tags/ :: Tags
+refs/remotes/ :: Remote-tracking branches
+refs/stash :: Latest stash; older ones live in its reflog
+refs/notes/ :: Notes
+refs/replace/ :: Object replacements
+refs/bisect/ :: Bisect state
+refs/pull/, refs/merge-requests/ :: Hosting conventions, not part of Git
+git update-ref <ref> <new> <old> :: Change it only if it still holds *old*
+git update-ref --stdin :: Many changes in one transaction
+git refs verify :: Check the ref store
+git pack-refs --all :: Pack the `files` format
+
+== Two ref formats
+||files|reftable|
+|Storage|one file per ref, plus `packed-refs`|sorted binary tables|
+|Update many refs|one file at a time|one atomic append|
+|Delete a ref|rewrites `packed-refs`|adds a small marker|
+|Names differing in case|clash on Windows, macOS|fine|
+|Default|today|from Git 3.0|
+```
+$ git init --ref-format=reftable
+$ git refs migrate --ref-format=reftable --dry-run
+```
+Migration does not support repositories with linked worktrees.
+
+== The index
+A sorted binary list of every tracked path, with mode, blob hash, stage number, and cached `stat` data that lets `git status` skip unchanged files.
+stage 0 :: Normal
+stage 1, 2, 3 :: Conflict: base, ours, theirs
+|Extension|Purpose|
+|`TREE`|hashes of unchanged directories|
+|`REUC`|undo a conflict resolution|
+|`UNTR`|untracked cache|
+|`FSMN`|file system monitor state|
+|`link`|split index|
+|`sdir`|sparse directory entries|
+|`EOIE`, `IEOT`|parallel loading|
+git ls-files --debug :: The cached `stat` values
+git update-index --refresh :: Re-check them
+git read-tree <tree> :: Load a tree into the index
+
+== Packfiles
+%% packfile
+Packing puts many objects in one file and stores similar ones as **deltas**. A delta is an instruction list: copy this range from the base, insert these bytes.
+- Deltas join objects of similar type, name and size. They need not follow history.
+- The newest version is usually stored whole, older ones as deltas, so common reads are fast.
+- `.idx` maps hashes to offsets with a 256-entry fan-out table and binary search.
+- `.rev` maps offsets back to hashes; `.bitmap` records which objects each commit reaches.
+git repack -ad :: One pack, dropping what is redundant
+git repack -adf --depth=50 --window=250 :: Search harder for deltas
+git unpack-objects < <pack> :: Explode a pack into loose objects
+git index-pack <pack> :: Rebuild a lost `.idx`
+
+== Reachability and garbage
+An object is *reachable* if some ref, reflog entry, or the index leads to it. Unreachable objects wait in a **cruft pack**, with their last-used time, and are deleted after `gc.pruneExpire` (two weeks).
+git rev-list --objects --all :: Everything reachable from refs
+git fsck --unreachable :: Everything that is not
+git prune -n :: What would be deleted now
+
+== SHA-1 and SHA-256
+- SHA-1 names have 40 hex digits, SHA-256 names 64.
+- Git's SHA-1 detects the known collision attacks and refuses such input.
+- A repository uses one or the other. `git init --object-format=sha256` chooses; converting means re-creating history.
+- Fetching or pushing between the two is not yet possible.
+- Git 3.0 makes SHA-256 the default for new repositories.
+
+== Porcelain and plumbing
+**Porcelain** commands are for people, and their output may change. **Plumbing** commands are for scripts, with stable output.
+|Instead of parsing|Use|
+|`git status`|`git status --porcelain=v2 -z`|
+|`git branch`|`git for-each-ref refs/heads`|
+|`git log`|`git log --format=…` or `git rev-list`|
+|`git diff`|`git diff-tree`, `git diff-index`|
+|`git ls-files` on names|`git ls-files -z`|
+|`cat .git/HEAD`|`git symbolic-ref HEAD`|
+|`ls .git`|`git rev-parse --git-path <x>`|
+
+== What happens on git commit
+- Hooks run: `pre-commit`, `prepare-commit-msg`, `commit-msg`.
+- `git add` already wrote the blobs. Now trees are written for each changed directory.
+- A commit object is written, pointing to the top tree and to `HEAD`.
+- The branch is locked, moved to the new commit, and logged in the reflog.
+- `post-commit` runs, and automatic maintenance may start.
+If anything fails before the branch moves, the only trace is a few unreachable objects.
+
+== What happens on git merge
+- Find the merge base. If there are several, merge those first into a virtual base.
+- Detect renames on each side.
+- Merge trees by path, then file contents line by line.
+- Write clean results to the index at stage 0, conflicts at stages 1 to 3, and record `MERGE_HEAD`.
+- When clean, create a commit with two parents.

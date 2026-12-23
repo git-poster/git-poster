@@ -1,0 +1,156 @@
+@num 4
+@title Branching and merging
+@subtitle Creating, switching and combining lines of work, and resolving conflicts
+@group work
+@hero merges
+@hero_h 600
+
+== What a branch is
+A branch is a ref under `refs/heads/` holding one commit hash. `HEAD` names the current branch. Committing moves that branch to the new commit; nothing else moves.
+```
+$ cat .git/HEAD
+ref: refs/heads/main
+$ git rev-parse main
+9b03d7142c6f1e0b2a5d8e7c4f3b2a1908f7e6d5
+```
+The files above exist with the traditional `files` ref storage. With `reftable`, use Git commands to read refs.
+
+== Switching
+git switch <branch> :: Go to a branch; edits come along if they do not clash
+git switch -c <new> :: Create from `HEAD` and switch
+git switch -c <new> <start> :: Create from any commit
+git switch -C <new> :: Create, or reset if it exists
+git switch - :: Back to the previous branch
+git switch --detach <commit> :: Look around without a branch
+git switch -m <branch> :: Carry edits over, merging them
+git switch --discard-changes <branch> :: Throw edits away
+git switch --orphan <new> :: Start unconnected history
+git switch <name> :: If only `origin/<name>` exists, creates a tracking branch
+! Commits made on a detached `HEAD` belong to no branch. Run `git switch -c <name>` before leaving.
+
+== Managing branches
+git branch :: List local branches; `*` marks the current one
+git branch -a, git branch -r :: All; remote-tracking only
+git branch -vv :: With upstream, ahead/behind and last commit
+git branch <name> <start> :: Create without switching
+git branch -m <new> :: Rename the current branch
+git branch -c <old> <new> :: Copy, with its configuration and reflog
+git branch -d <name> :: Delete if merged; `-D` forces
+git branch -f <name> <commit> :: Move a branch you are not on
+git branch -u origin/<name> :: Set the upstream
+git branch --unset-upstream :: Forget it
+git branch --merged main :: Branches already in `main`
+git branch --no-merged main :: Branches with unmerged work
+git branch --contains <commit> :: Which branches include this commit?
+git branch --sort=-committerdate :: Most recent first
+git branch --show-current :: Print only the name, for scripts
+git branch --edit-description :: Describe a branch
+git branch --delete-merged 'origin/*' :: Delete local branches already merged into their upstream (2.56). Add `--dry-run` first
+
+== Naming rules
+- No spaces, `~`, `^`, `:`, `?`, `*`, `[`, `\`, control characters, `..` or `@{`.
+- Cannot begin with `-`, end with `.` or `/`, or have a part that ends in `.lock` or starts with a dot.
+- `topic` and `topic/one` cannot exist together in the `files` format.
+- Check with `git check-ref-format --branch <name>`.
+
+== Merging
+git merge <branch> :: Bring another branch into the current one
+git merge --ff-only <branch> :: Only move forward, or fail
+git merge --no-ff <branch> :: Always make a merge commit
+git merge --squash <branch> :: Stage the combined change; you commit
+git merge --no-commit <branch> :: Stop before committing, to inspect
+git merge -m <message> <branch> :: Set the message
+git merge --log <branch> :: List merged commits in the message
+git merge --autostash <branch> :: Stash edits, merge, re-apply
+git merge --signoff / -S <branch> :: Sign off; sign cryptographically
+git merge --verify-signatures <branch> :: Require a valid signature on the tip
+git merge --allow-unrelated-histories <branch> :: Join projects with no common commit
+git merge --abort :: Give up and restore the state before
+git merge --continue :: Finish after resolving
+git merge --quit :: Forget the merge, keep files as they are
+
+== How a three-way merge decides
+Git finds the **merge base**, the best common ancestor, and compares both sides with it, region by region.
+|Base to ours|Base to theirs|Result|
+|unchanged|changed|theirs|
+|changed|unchanged|ours|
+|same change|same change|that change, once|
+|changed|changed differently|**conflict**|
+git merge-base main topic :: Show the base
+git diff main...topic :: What topic changed since the base
+git merge-tree --write-tree main topic :: Try a merge without touching files; exit code 1 means conflicts
+
+== Strategies and their options
+-s ort :: Default since 2.34. Fast, detects renames, works for two heads
+-s recursive :: Today a synonym for `ort`
+-s octopus :: Default for more than two heads; refuses real conflicts
+-s ours :: Keep our tree entirely, but record the merge
+-s subtree :: Like `ort`, matching a subdirectory
+-s resolve :: Simple three-way merge, no rename detection
+-X ours, -X theirs :: Prefer one side **only where they conflict**
+-X ignore-space-change :: Treat whitespace-only edits as unchanged
+-X find-renames=<n> :: Similarity needed to count as a rename
+-X no-renames :: Turn rename detection off
+-X diff-algorithm=<name> :: `histogram` (default here), `patience`, …
+-X renormalize :: Apply line-ending rules to all sides first
+! `-s ours` and `-X ours` are different. The first ignores everything the other branch did.
+
+== Conflict markers
+%% conflict
+`zdiff3` moves lines that match on both sides out of the marked region, so it is usually the shortest readable form. Re-create markers in another style with `git checkout --conflict=zdiff3 <file>`.
+
+== Resolving conflicts
+git status :: Lists unmerged paths and the next step
+git diff :: Combined diff of only the conflicted parts
+git diff --base / --ours / --theirs :: Compare with one version
+git log --merge -p <file> :: Commits from both sides that touched it
+git show :1:<file> :: Base version; `:2:` ours, `:3:` theirs
+git checkout --ours <file> :: Take our version whole; or `--theirs`
+git checkout -m <file> :: Put the markers back and start again
+git mergetool :: Open the configured merge program
+git add <file> :: Mark as resolved; or `git rm <file>`
+git merge --continue :: Commit the result
+> In a rebase the sides swap: `--ours` is the branch you rebase onto and `--theirs` is your own commit being replayed.
+
+== A conflict from start to finish
+```
+$ git merge topic
+CONFLICT (content): Merge conflict in app.conf
+Automatic merge failed; fix conflicts and then commit
+the result.
+$ git status --short
+UU app.conf
+$ git log --oneline --merge     # who changed it, and why
+$ $EDITOR app.conf              # remove all markers
+$ git diff --check              # any markers left?
+$ git add app.conf
+$ make test
+$ git merge --continue
+```
+
+== rerere: reuse recorded resolution
+With `rerere.enabled=true`, Git remembers how you resolved each conflict and does it again next time. Very useful for repeated rebases.
+git rerere status :: Files it is recording
+git rerere diff :: What you have resolved so far
+git rerere forget <path> :: Drop a wrong resolution
+rerere.autoUpdate :: Also stage the result
+
+== Merge tools
+git mergetool --tool-help :: Tools available here
+git mergetool -t vimdiff <file> :: Use one for this run
+merge.tool :: Default tool, for example `meld`, `vscode`, `kdiff3`, `p4merge`
+mergetool.keepBackup :: `false` stops `.orig` files
+mergetool.hideResolved :: Show the tool only unresolved parts
+
+== Merge, squash or rebase?
+|Choose|When|Cost|
+|Merge commit|The branch is shared or its history matters|A busier graph|
+|Fast-forward|The branch is simply ahead|No trace of the branch|
+|Squash|The steps have no lasting value|Loses detail; the branch no longer counts as merged|
+|Rebase|Private work, linear history wanted|New hashes; never do it to shared commits|
+
+== Branching models
+- **Trunk-based.** Short branches merged into `main` daily, unfinished work behind flags. Suits continuous delivery.
+- **Feature branches.** One branch and one pull request per change, deleted after merging. The common default.
+- **Release branches.** `main` plus `release/x.y`; fix on `main` and cherry-pick, or fix on the oldest release and merge upward. Suits several supported versions.
+- **gitworkflows.** Git's own model: `maint`, `master`, `next` and `seen`, with topics graduating upward. See `git help workflows`.

@@ -1,0 +1,1252 @@
+[
+{
+"name": "git-add",
+"cat": "mainporcelain",
+"attr": [
+"worktree"
+],
+"desc": "Add file contents to the index"
+},
+{
+"name": "git-am",
+"cat": "mainporcelain",
+"attr": [],
+"desc": "Apply a series of patches from a mailbox"
+},
+{
+"name": "git-annotate",
+"cat": "ancillaryinterrogators",
+"attr": [],
+"desc": "Annotate file lines with commit information"
+},
+{
+"name": "git-apply",
+"cat": "plumbingmanipulators",
+"attr": [
+"complete"
+],
+"desc": "Apply a patch to files and/or to the index"
+},
+{
+"name": "git-archimport",
+"cat": "foreignscminterface",
+"attr": [],
+"desc": "Import a GNU Arch repository into Git"
+},
+{
+"name": "git-archive",
+"cat": "mainporcelain",
+"attr": [],
+"desc": "Create an archive of files from a named tree"
+},
+{
+"name": "git-backfill",
+"cat": "mainporcelain",
+"attr": [
+"history"
+],
+"desc": "Download missing objects in a partial clone"
+},
+{
+"name": "git-bisect",
+"cat": "mainporcelain",
+"attr": [
+"info"
+],
+"desc": "Use binary search to find the commit that introduced a bug"
+},
+{
+"name": "git-blame",
+"cat": "ancillaryinterrogators",
+"attr": [
+"complete"
+],
+"desc": "Show what revision and author last modified each line of a file"
+},
+{
+"name": "git-branch",
+"cat": "mainporcelain",
+"attr": [
+"history"
+],
+"desc": "List, create, or delete branches"
+},
+{
+"name": "git-bugreport",
+"cat": "ancillaryinterrogators",
+"attr": [],
+"desc": "Collect information for user to file a bug report"
+},
+{
+"name": "git-bundle",
+"cat": "mainporcelain",
+"attr": [],
+"desc": "Move objects and refs by archive"
+},
+{
+"name": "git-cat-file",
+"cat": "plumbinginterrogators",
+"attr": [],
+"desc": "Provide contents or details of repository objects"
+},
+{
+"name": "git-check-attr",
+"cat": "purehelpers",
+"attr": [],
+"desc": "Display gitattributes information"
+},
+{
+"name": "git-check-ignore",
+"cat": "purehelpers",
+"attr": [],
+"desc": "Debug gitignore / exclude files"
+},
+{
+"name": "git-check-mailmap",
+"cat": "purehelpers",
+"attr": [],
+"desc": "Show canonical names and email addresses of contacts"
+},
+{
+"name": "git-check-ref-format",
+"cat": "purehelpers",
+"attr": [],
+"desc": "Ensures that a reference name is well formed"
+},
+{
+"name": "git-checkout",
+"cat": "mainporcelain",
+"attr": [],
+"desc": "Switch branches or restore working tree files"
+},
+{
+"name": "git-checkout-index",
+"cat": "plumbingmanipulators",
+"attr": [],
+"desc": "Copy files from the index to the working tree"
+},
+{
+"name": "git-cherry",
+"cat": "plumbinginterrogators",
+"attr": [
+"complete"
+],
+"desc": "Find commits yet to be applied to upstream"
+},
+{
+"name": "git-cherry-pick",
+"cat": "mainporcelain",
+"attr": [],
+"desc": "Apply the changes introduced by some existing commits"
+},
+{
+"name": "git-citool",
+"cat": "mainporcelain",
+"attr": [],
+"desc": "Graphical alternative to git-commit"
+},
+{
+"name": "git-clean",
+"cat": "mainporcelain",
+"attr": [],
+"desc": "Remove untracked files from the working tree"
+},
+{
+"name": "git-clone",
+"cat": "mainporcelain",
+"attr": [
+"init"
+],
+"desc": "Clone a repository into a new directory"
+},
+{
+"name": "git-column",
+"cat": "purehelpers",
+"attr": [],
+"desc": "Display data in columns"
+},
+{
+"name": "git-commit",
+"cat": "mainporcelain",
+"attr": [
+"history"
+],
+"desc": "Record changes to the repository"
+},
+{
+"name": "git-commit-graph",
+"cat": "plumbingmanipulators",
+"attr": [],
+"desc": "Write and verify Git commit-graph files"
+},
+{
+"name": "git-commit-tree",
+"cat": "plumbingmanipulators",
+"attr": [],
+"desc": "Create a new commit object"
+},
+{
+"name": "git-config",
+"cat": "ancillarymanipulators",
+"attr": [
+"complete"
+],
+"desc": "Get and set repository or global options"
+},
+{
+"name": "git-count-objects",
+"cat": "ancillaryinterrogators",
+"attr": [],
+"desc": "Count unpacked number of objects and their disk consumption"
+},
+{
+"name": "git-credential",
+"cat": "purehelpers",
+"attr": [],
+"desc": "Retrieve and store user credentials"
+},
+{
+"name": "git-credential-cache",
+"cat": "purehelpers",
+"attr": [],
+"desc": "Helper to temporarily store passwords in memory"
+},
+{
+"name": "git-credential-store",
+"cat": "purehelpers",
+"attr": [],
+"desc": "Helper to store credentials on disk"
+},
+{
+"name": "git-cvsexportcommit",
+"cat": "foreignscminterface",
+"attr": [],
+"desc": "Export a single commit to a CVS checkout"
+},
+{
+"name": "git-cvsimport",
+"cat": "foreignscminterface",
+"attr": [],
+"desc": "Salvage your data out of another SCM people love to hate"
+},
+{
+"name": "git-cvsserver",
+"cat": "foreignscminterface",
+"attr": [],
+"desc": "A CVS server emulator for Git"
+},
+{
+"name": "git-daemon",
+"cat": "synchingrepositories",
+"attr": [],
+"desc": "A really simple server for Git repositories"
+},
+{
+"name": "git-describe",
+"cat": "mainporcelain",
+"attr": [],
+"desc": "Give an object a human readable name based on an available ref"
+},
+{
+"name": "git-diagnose",
+"cat": "ancillaryinterrogators",
+"attr": [],
+"desc": "Generate a zip archive of diagnostic information"
+},
+{
+"name": "git-diff",
+"cat": "mainporcelain",
+"attr": [
+"info"
+],
+"desc": "Show changes between commits, commit and working tree, etc"
+},
+{
+"name": "git-diff-files",
+"cat": "plumbinginterrogators",
+"attr": [],
+"desc": "Compares files in the working tree and the index"
+},
+{
+"name": "git-diff-index",
+"cat": "plumbinginterrogators",
+"attr": [],
+"desc": "Compare a tree to the working tree or index"
+},
+{
+"name": "git-diff-pairs",
+"cat": "plumbinginterrogators",
+"attr": [],
+"desc": "Compare the content and mode of provided blob pairs"
+},
+{
+"name": "git-diff-tree",
+"cat": "plumbinginterrogators",
+"attr": [],
+"desc": "Compares the content and mode of blobs found via two tree objects"
+},
+{
+"name": "git-difftool",
+"cat": "ancillaryinterrogators",
+"attr": [
+"complete"
+],
+"desc": "Show changes using common diff tools"
+},
+{
+"name": "git-fast-export",
+"cat": "ancillarymanipulators",
+"attr": [],
+"desc": "Git data exporter"
+},
+{
+"name": "git-fast-import",
+"cat": "ancillarymanipulators",
+"attr": [],
+"desc": "Backend for fast Git data importers"
+},
+{
+"name": "git-fetch",
+"cat": "mainporcelain",
+"attr": [
+"remote"
+],
+"desc": "Download objects and refs from another repository"
+},
+{
+"name": "git-fetch-pack",
+"cat": "synchingrepositories",
+"attr": [],
+"desc": "Receive missing objects from another repository"
+},
+{
+"name": "git-filter-branch",
+"cat": "ancillarymanipulators",
+"attr": [],
+"desc": "Rewrite branches"
+},
+{
+"name": "git-fmt-merge-msg",
+"cat": "purehelpers",
+"attr": [],
+"desc": "Produce a merge commit message"
+},
+{
+"name": "git-for-each-ref",
+"cat": "plumbinginterrogators",
+"attr": [],
+"desc": "Output information on each ref"
+},
+{
+"name": "git-for-each-repo",
+"cat": "plumbinginterrogators",
+"attr": [],
+"desc": "Run a Git command on a list of repositories"
+},
+{
+"name": "git-format-patch",
+"cat": "mainporcelain",
+"attr": [],
+"desc": "Prepare patches for e-mail submission"
+},
+{
+"name": "git-format-rev",
+"cat": "plumbinginterrogators",
+"attr": [],
+"desc": "EXPERIMENTAL: Pretty format revisions on demand"
+},
+{
+"name": "git-fsck",
+"cat": "ancillaryinterrogators",
+"attr": [
+"complete"
+],
+"desc": "Verifies the connectivity and validity of the objects in the database"
+},
+{
+"name": "git-gc",
+"cat": "mainporcelain",
+"attr": [],
+"desc": "Cleanup unnecessary files and optimize the local repository"
+},
+{
+"name": "git-get-tar-commit-id",
+"cat": "plumbinginterrogators",
+"attr": [],
+"desc": "Extract commit ID from an archive created using git-archive"
+},
+{
+"name": "git-grep",
+"cat": "mainporcelain",
+"attr": [
+"info"
+],
+"desc": "Print lines matching a pattern"
+},
+{
+"name": "git-gui",
+"cat": "mainporcelain",
+"attr": [],
+"desc": "A portable graphical interface to Git"
+},
+{
+"name": "git-hash-object",
+"cat": "plumbingmanipulators",
+"attr": [],
+"desc": "Compute object ID and optionally create an object from a file"
+},
+{
+"name": "git-help",
+"cat": "ancillaryinterrogators",
+"attr": [
+"complete"
+],
+"desc": "Display help information about Git"
+},
+{
+"name": "git-history",
+"cat": "mainporcelain",
+"attr": [
+"history"
+],
+"desc": "EXPERIMENTAL: Rewrite history"
+},
+{
+"name": "git-hook",
+"cat": "purehelpers",
+"attr": [],
+"desc": "Run Git hooks"
+},
+{
+"name": "git-http-backend",
+"cat": "synchingrepositories",
+"attr": [],
+"desc": "Server side implementation of Git over HTTP"
+},
+{
+"name": "git-http-fetch",
+"cat": "synchelpers",
+"attr": [],
+"desc": "Download from a remote Git repository via HTTP"
+},
+{
+"name": "git-http-push",
+"cat": "synchelpers",
+"attr": [],
+"desc": "Push objects over HTTP/DAV to another repository"
+},
+{
+"name": "git-imap-send",
+"cat": "foreignscminterface",
+"attr": [],
+"desc": "Send a collection of patches from stdin to an IMAP folder"
+},
+{
+"name": "git-index-pack",
+"cat": "plumbingmanipulators",
+"attr": [],
+"desc": "Build pack index file for an existing packed archive"
+},
+{
+"name": "git-init",
+"cat": "mainporcelain",
+"attr": [
+"init"
+],
+"desc": "Create an empty Git repository or reinitialize an existing one"
+},
+{
+"name": "git-instaweb",
+"cat": "ancillaryinterrogators",
+"attr": [
+"complete"
+],
+"desc": "Instantly browse your working repository in gitweb"
+},
+{
+"name": "git-interpret-trailers",
+"cat": "purehelpers",
+"attr": [],
+"desc": "Add or parse metadata in commit messages"
+},
+{
+"name": "git-last-modified",
+"cat": "plumbinginterrogators",
+"attr": [],
+"desc": "EXPERIMENTAL: Show when files were last modified"
+},
+{
+"name": "git-log",
+"cat": "mainporcelain",
+"attr": [
+"info"
+],
+"desc": "Show commit logs"
+},
+{
+"name": "git-ls-files",
+"cat": "plumbinginterrogators",
+"attr": [],
+"desc": "Show information about files in the index and the working tree"
+},
+{
+"name": "git-ls-remote",
+"cat": "plumbinginterrogators",
+"attr": [],
+"desc": "List references in a remote repository"
+},
+{
+"name": "git-ls-tree",
+"cat": "plumbinginterrogators",
+"attr": [],
+"desc": "List the contents of a tree object"
+},
+{
+"name": "git-mailinfo",
+"cat": "purehelpers",
+"attr": [],
+"desc": "Extracts patch and authorship from a single e-mail message"
+},
+{
+"name": "git-mailsplit",
+"cat": "purehelpers",
+"attr": [],
+"desc": "Simple UNIX mbox splitter program"
+},
+{
+"name": "git-maintenance",
+"cat": "mainporcelain",
+"attr": [],
+"desc": "Run tasks to optimize Git repository data"
+},
+{
+"name": "git-merge",
+"cat": "mainporcelain",
+"attr": [
+"history"
+],
+"desc": "Join two or more development histories together"
+},
+{
+"name": "git-merge-base",
+"cat": "plumbinginterrogators",
+"attr": [],
+"desc": "Find as good common ancestors as possible for a merge"
+},
+{
+"name": "git-merge-file",
+"cat": "plumbingmanipulators",
+"attr": [],
+"desc": "Run a three-way file merge"
+},
+{
+"name": "git-merge-index",
+"cat": "plumbingmanipulators",
+"attr": [],
+"desc": "Run a merge for files needing merging"
+},
+{
+"name": "git-merge-one-file",
+"cat": "purehelpers",
+"attr": [],
+"desc": "The standard helper program to use with git-merge-index"
+},
+{
+"name": "git-merge-tree",
+"cat": "ancillaryinterrogators",
+"attr": [],
+"desc": "Perform merge without touching index or working tree"
+},
+{
+"name": "git-mergetool",
+"cat": "ancillarymanipulators",
+"attr": [
+"complete"
+],
+"desc": "Run merge conflict resolution tools to resolve merge conflicts"
+},
+{
+"name": "git-mktag",
+"cat": "plumbingmanipulators",
+"attr": [],
+"desc": "Creates a tag object with extra validation"
+},
+{
+"name": "git-mktree",
+"cat": "plumbingmanipulators",
+"attr": [],
+"desc": "Build a tree-object from ls-tree formatted text"
+},
+{
+"name": "git-multi-pack-index",
+"cat": "plumbingmanipulators",
+"attr": [],
+"desc": "Write and verify multi-pack-indexes"
+},
+{
+"name": "git-mv",
+"cat": "mainporcelain",
+"attr": [
+"worktree"
+],
+"desc": "Move or rename a file, a directory, or a symlink"
+},
+{
+"name": "git-name-rev",
+"cat": "plumbinginterrogators",
+"attr": [],
+"desc": "Find symbolic names for given revs"
+},
+{
+"name": "git-notes",
+"cat": "mainporcelain",
+"attr": [],
+"desc": "Add or inspect object notes"
+},
+{
+"name": "git-p4",
+"cat": "foreignscminterface",
+"attr": [],
+"desc": "Import from and submit to Perforce repositories"
+},
+{
+"name": "git-pack-objects",
+"cat": "plumbingmanipulators",
+"attr": [],
+"desc": "Create a packed archive of objects"
+},
+{
+"name": "git-pack-redundant",
+"cat": "plumbinginterrogators",
+"attr": [],
+"desc": "Find redundant pack files"
+},
+{
+"name": "git-pack-refs",
+"cat": "ancillarymanipulators",
+"attr": [],
+"desc": "Pack heads and tags for efficient repository access"
+},
+{
+"name": "git-patch-id",
+"cat": "purehelpers",
+"attr": [],
+"desc": "Compute unique IDs for patches"
+},
+{
+"name": "git-prune",
+"cat": "ancillarymanipulators",
+"attr": [
+"complete"
+],
+"desc": "Prune all unreachable objects from the object database"
+},
+{
+"name": "git-prune-packed",
+"cat": "plumbingmanipulators",
+"attr": [],
+"desc": "Remove extra objects that are already in pack files"
+},
+{
+"name": "git-pull",
+"cat": "mainporcelain",
+"attr": [
+"remote"
+],
+"desc": "Fetch from and integrate with another repository or a local branch"
+},
+{
+"name": "git-push",
+"cat": "mainporcelain",
+"attr": [
+"remote"
+],
+"desc": "Update remote refs along with associated objects"
+},
+{
+"name": "git-quiltimport",
+"cat": "foreignscminterface",
+"attr": [],
+"desc": "Applies a quilt patchset onto the current branch"
+},
+{
+"name": "git-range-diff",
+"cat": "mainporcelain",
+"attr": [],
+"desc": "Compare two commit ranges (e.g. two versions of a branch)"
+},
+{
+"name": "git-read-tree",
+"cat": "plumbingmanipulators",
+"attr": [],
+"desc": "Reads tree information into the index"
+},
+{
+"name": "git-rebase",
+"cat": "mainporcelain",
+"attr": [
+"history"
+],
+"desc": "Reapply commits on top of another base tip"
+},
+{
+"name": "git-receive-pack",
+"cat": "synchelpers",
+"attr": [],
+"desc": "Receive what is pushed into the repository"
+},
+{
+"name": "git-reflog",
+"cat": "ancillarymanipulators",
+"attr": [
+"complete"
+],
+"desc": "Manage reflog information"
+},
+{
+"name": "git-refs",
+"cat": "ancillarymanipulators",
+"attr": [
+"complete"
+],
+"desc": "Low-level access to refs"
+},
+{
+"name": "git-remote",
+"cat": "ancillarymanipulators",
+"attr": [
+"complete"
+],
+"desc": "Manage set of tracked repositories"
+},
+{
+"name": "git-repack",
+"cat": "ancillarymanipulators",
+"attr": [
+"complete"
+],
+"desc": "Pack unpacked objects in a repository"
+},
+{
+"name": "git-replace",
+"cat": "ancillarymanipulators",
+"attr": [
+"complete"
+],
+"desc": "Create, list, delete refs to replace objects"
+},
+{
+"name": "git-replay",
+"cat": "plumbingmanipulators",
+"attr": [],
+"desc": "EXPERIMENTAL: Replay commits on a new base, works with bare repos too"
+},
+{
+"name": "git-repo",
+"cat": "plumbinginterrogators",
+"attr": [],
+"desc": "Retrieve information about the repository"
+},
+{
+"name": "git-request-pull",
+"cat": "foreignscminterface",
+"attr": [
+"complete"
+],
+"desc": "Generates a summary of pending changes"
+},
+{
+"name": "git-rerere",
+"cat": "ancillaryinterrogators",
+"attr": [],
+"desc": "Reuse recorded resolution of conflicted merges"
+},
+{
+"name": "git-reset",
+"cat": "mainporcelain",
+"attr": [
+"history"
+],
+"desc": "Set `HEAD` or the index to a known state"
+},
+{
+"name": "git-restore",
+"cat": "mainporcelain",
+"attr": [
+"worktree"
+],
+"desc": "Restore working tree files"
+},
+{
+"name": "git-rev-list",
+"cat": "plumbinginterrogators",
+"attr": [],
+"desc": "Lists commit objects in reverse chronological order"
+},
+{
+"name": "git-rev-parse",
+"cat": "plumbinginterrogators",
+"attr": [],
+"desc": "Pick out and massage parameters"
+},
+{
+"name": "git-revert",
+"cat": "mainporcelain",
+"attr": [],
+"desc": "Revert some existing commits"
+},
+{
+"name": "git-rm",
+"cat": "mainporcelain",
+"attr": [
+"worktree"
+],
+"desc": "Remove files from the working tree and from the index"
+},
+{
+"name": "git-send-email",
+"cat": "foreignscminterface",
+"attr": [
+"complete"
+],
+"desc": "Send a collection of patches as emails"
+},
+{
+"name": "git-send-pack",
+"cat": "synchingrepositories",
+"attr": [],
+"desc": "Push objects over Git protocol to another repository"
+},
+{
+"name": "git-sh-i18n",
+"cat": "purehelpers",
+"attr": [],
+"desc": "Git's i18n setup code for shell scripts"
+},
+{
+"name": "git-sh-setup",
+"cat": "purehelpers",
+"attr": [],
+"desc": "Common Git shell script setup code"
+},
+{
+"name": "git-shell",
+"cat": "synchelpers",
+"attr": [],
+"desc": "Restricted login shell for Git-only SSH access"
+},
+{
+"name": "git-shortlog",
+"cat": "mainporcelain",
+"attr": [],
+"desc": "Summarize `git log` output"
+},
+{
+"name": "git-show",
+"cat": "mainporcelain",
+"attr": [
+"info"
+],
+"desc": "Show various types of objects"
+},
+{
+"name": "git-show-branch",
+"cat": "ancillaryinterrogators",
+"attr": [
+"complete"
+],
+"desc": "Show branches and their commits"
+},
+{
+"name": "git-show-index",
+"cat": "plumbinginterrogators",
+"attr": [],
+"desc": "Show packed archive index"
+},
+{
+"name": "git-show-ref",
+"cat": "plumbinginterrogators",
+"attr": [],
+"desc": "List references in a local repository"
+},
+{
+"name": "git-sparse-checkout",
+"cat": "mainporcelain",
+"attr": [],
+"desc": "Reduce your working tree to a subset of tracked files"
+},
+{
+"name": "git-stage",
+"cat": "complete",
+"attr": [],
+"desc": "Add file contents to the staging area"
+},
+{
+"name": "git-stash",
+"cat": "mainporcelain",
+"attr": [],
+"desc": "Stash the changes in a dirty working directory away"
+},
+{
+"name": "git-status",
+"cat": "mainporcelain",
+"attr": [
+"info"
+],
+"desc": "Show the working tree status"
+},
+{
+"name": "git-stripspace",
+"cat": "purehelpers",
+"attr": [],
+"desc": "Remove unnecessary whitespace"
+},
+{
+"name": "git-submodule",
+"cat": "mainporcelain",
+"attr": [],
+"desc": "Initialize, update or inspect submodules"
+},
+{
+"name": "git-svn",
+"cat": "foreignscminterface",
+"attr": [],
+"desc": "Bidirectional operation between a Subversion repository and Git"
+},
+{
+"name": "git-switch",
+"cat": "mainporcelain",
+"attr": [
+"history"
+],
+"desc": "Switch branches"
+},
+{
+"name": "git-symbolic-ref",
+"cat": "plumbingmanipulators",
+"attr": [],
+"desc": "Read, modify and delete symbolic refs"
+},
+{
+"name": "git-tag",
+"cat": "mainporcelain",
+"attr": [
+"history"
+],
+"desc": "Create, list, delete or verify tags"
+},
+{
+"name": "git-unpack-file",
+"cat": "plumbinginterrogators",
+"attr": [],
+"desc": "Creates a temporary file with a blob's contents"
+},
+{
+"name": "git-unpack-objects",
+"cat": "plumbingmanipulators",
+"attr": [],
+"desc": "Unpack objects from a packed archive"
+},
+{
+"name": "git-update-index",
+"cat": "plumbingmanipulators",
+"attr": [],
+"desc": "Register file contents in the working tree to the index"
+},
+{
+"name": "git-update-ref",
+"cat": "plumbingmanipulators",
+"attr": [],
+"desc": "Update the object name stored in a ref safely"
+},
+{
+"name": "git-update-server-info",
+"cat": "synchingrepositories",
+"attr": [],
+"desc": "Update auxiliary info file to help dumb servers"
+},
+{
+"name": "git-upload-archive",
+"cat": "synchelpers",
+"attr": [],
+"desc": "Send archive back to git-archive"
+},
+{
+"name": "git-upload-pack",
+"cat": "synchelpers",
+"attr": [],
+"desc": "Send objects packed back to git-fetch-pack"
+},
+{
+"name": "git-url-parse",
+"cat": "purehelpers",
+"attr": [],
+"desc": "Parse and extract git URL components"
+},
+{
+"name": "git-var",
+"cat": "plumbinginterrogators",
+"attr": [],
+"desc": "Show a Git logical variable"
+},
+{
+"name": "git-verify-commit",
+"cat": "ancillaryinterrogators",
+"attr": [],
+"desc": "Check the GPG signature of commits"
+},
+{
+"name": "git-verify-pack",
+"cat": "plumbinginterrogators",
+"attr": [],
+"desc": "Validate packed Git archive files"
+},
+{
+"name": "git-verify-tag",
+"cat": "ancillaryinterrogators",
+"attr": [],
+"desc": "Check the GPG signature of tags"
+},
+{
+"name": "git-version",
+"cat": "ancillaryinterrogators",
+"attr": [],
+"desc": "Display version information about Git"
+},
+{
+"name": "git-whatchanged",
+"cat": "ancillaryinterrogators",
+"attr": [
+"complete"
+],
+"desc": "Show logs with differences each commit introduces"
+},
+{
+"name": "git-worktree",
+"cat": "mainporcelain",
+"attr": [],
+"desc": "Manage multiple working trees"
+},
+{
+"name": "git-write-tree",
+"cat": "plumbingmanipulators",
+"attr": [],
+"desc": "Create a tree object from the current index"
+},
+{
+"name": "gitattributes",
+"cat": "userinterfaces",
+"attr": [],
+"desc": "Defining attributes per path"
+},
+{
+"name": "gitcli",
+"cat": "userinterfaces",
+"attr": [],
+"desc": "Git command-line interface and conventions"
+},
+{
+"name": "gitcore-tutorial",
+"cat": "guide",
+"attr": [],
+"desc": "A Git core tutorial for developers"
+},
+{
+"name": "gitcredentials",
+"cat": "guide",
+"attr": [],
+"desc": "Providing usernames and passwords to Git"
+},
+{
+"name": "gitcvs-migration",
+"cat": "guide",
+"attr": [],
+"desc": "Git for CVS users"
+},
+{
+"name": "gitdatamodel",
+"cat": "guide",
+"attr": [],
+"desc": "Git's core data model"
+},
+{
+"name": "gitdiffcore",
+"cat": "guide",
+"attr": [],
+"desc": "Tweaking diff output"
+},
+{
+"name": "giteveryday",
+"cat": "guide",
+"attr": [],
+"desc": "A useful minimum set of commands for Everyday Git"
+},
+{
+"name": "gitfaq",
+"cat": "guide",
+"attr": [],
+"desc": "Frequently asked questions about using Git"
+},
+{
+"name": "gitformat-bundle",
+"cat": "developerinterfaces",
+"attr": [],
+"desc": "The bundle file format"
+},
+{
+"name": "gitformat-chunk",
+"cat": "developerinterfaces",
+"attr": [],
+"desc": "Chunk-based file formats"
+},
+{
+"name": "gitformat-commit-graph",
+"cat": "developerinterfaces",
+"attr": [],
+"desc": "Git commit-graph format"
+},
+{
+"name": "gitformat-index",
+"cat": "developerinterfaces",
+"attr": [],
+"desc": "Git index format"
+},
+{
+"name": "gitformat-pack",
+"cat": "developerinterfaces",
+"attr": [],
+"desc": "Git pack format"
+},
+{
+"name": "gitformat-signature",
+"cat": "developerinterfaces",
+"attr": [],
+"desc": "Git cryptographic signature formats"
+},
+{
+"name": "gitglossary",
+"cat": "guide",
+"attr": [],
+"desc": "A Git Glossary"
+},
+{
+"name": "githooks",
+"cat": "userinterfaces",
+"attr": [],
+"desc": "Hooks used by Git"
+},
+{
+"name": "gitignore",
+"cat": "userinterfaces",
+"attr": [],
+"desc": "Specifies intentionally untracked files to ignore"
+},
+{
+"name": "gitk",
+"cat": "mainporcelain",
+"attr": [],
+"desc": "The Git repository browser"
+},
+{
+"name": "gitmailmap",
+"cat": "userinterfaces",
+"attr": [],
+"desc": "Map author/committer names and/or E-Mail addresses"
+},
+{
+"name": "gitmodules",
+"cat": "userinterfaces",
+"attr": [],
+"desc": "Defining submodule properties"
+},
+{
+"name": "gitnamespaces",
+"cat": "guide",
+"attr": [],
+"desc": "Git namespaces"
+},
+{
+"name": "gitprotocol-capabilities",
+"cat": "developerinterfaces",
+"attr": [],
+"desc": "Protocol v0 and v1 capabilities"
+},
+{
+"name": "gitprotocol-common",
+"cat": "developerinterfaces",
+"attr": [],
+"desc": "Things common to various protocols"
+},
+{
+"name": "gitprotocol-http",
+"cat": "developerinterfaces",
+"attr": [],
+"desc": "Git HTTP-based protocols"
+},
+{
+"name": "gitprotocol-pack",
+"cat": "developerinterfaces",
+"attr": [],
+"desc": "How packs are transferred over-the-wire"
+},
+{
+"name": "gitprotocol-v2",
+"cat": "developerinterfaces",
+"attr": [],
+"desc": "Git Wire Protocol, Version 2"
+},
+{
+"name": "gitremote-helpers",
+"cat": "guide",
+"attr": [],
+"desc": "Helper programs to interact with remote repositories"
+},
+{
+"name": "gitrepository-layout",
+"cat": "userinterfaces",
+"attr": [],
+"desc": "Git Repository Layout"
+},
+{
+"name": "gitrevisions",
+"cat": "userinterfaces",
+"attr": [],
+"desc": "Specifying revisions and ranges for Git"
+},
+{
+"name": "gitsubmodules",
+"cat": "guide",
+"attr": [],
+"desc": "Mounting one repository inside another"
+},
+{
+"name": "gittutorial",
+"cat": "guide",
+"attr": [],
+"desc": "A tutorial introduction to Git"
+},
+{
+"name": "gittutorial-2",
+"cat": "guide",
+"attr": [],
+"desc": "A tutorial introduction to Git: part two"
+},
+{
+"name": "gitweb",
+"cat": "ancillaryinterrogators",
+"attr": [],
+"desc": "Git web interface (web frontend to Git repositories)"
+},
+{
+"name": "gitworkflows",
+"cat": "guide",
+"attr": [],
+"desc": "An overview of recommended workflows with Git"
+},
+{
+"name": "scalar",
+"cat": "mainporcelain",
+"attr": [],
+"desc": "A tool for managing large Git repositories"
+}
+]

@@ -1,0 +1,171 @@
+@num 5
+@title Rewriting history
+@subtitle Amend, rebase, cherry-pick, revert, reset and the new git history command
+@group work
+@hero rewrite
+@hero_h 680
+
+== The one rule
+**Rewrite only commits that nobody else has built on.** A rewritten commit gets a new hash, and so do all its descendants. Everyone holding the old ones must then repair their branches.
+- Safe: commits you have not pushed, and branches only you use.
+- Ask first: a pull request branch others have fetched.
+- Use `git revert` instead: `main` and release branches.
+To see what is still private: `git log --oneline @{u}..`
+
+== Rebase
+git rebase <upstream> :: Replay your commits on top of upstream
+git rebase <upstream> <branch> :: Switch to the branch first
+git rebase --onto <new> <old> <branch> :: Move the commits after *old* onto *new*
+git rebase -i <commit> :: Edit the list of commits after this one
+git rebase -i --root :: Include the very first commit
+git rebase --keep-base <upstream> :: Tidy up without moving the base
+git rebase --autosquash <upstream> :: Fold `fixup!` and `squash!` commits into place
+git rebase --autostash <upstream> :: Shelve local edits during the rebase
+git rebase -r <upstream> :: `--rebase-merges`: recreate merge commits
+git rebase --update-refs <upstream> :: Also move stacked branches in between
+git rebase -x "make test" <upstream> :: Run a command after every commit
+git rebase --empty=drop :: What to do with commits that become empty; also `keep`, `stop`
+git rebase --signoff <upstream> :: Add sign-offs
+git rebase --trailer <trailer> <upstream> :: Add a trailer to each commit (2.54)
+git rebase --reset-author-date <upstream> :: Use the current time
+git rebase --committer-date-is-author-date <upstream> :: Keep dates aligned
+
+== While a rebase is stopped
+git status :: What is done, what is left
+git rebase --continue :: Go on after `git add`
+git rebase --skip :: Leave out the current commit
+git rebase --abort :: Return to exactly where you began
+git rebase --quit :: Stop here, leave `HEAD` as it is
+git rebase --edit-todo :: Change the remaining steps
+git rebase --show-current-patch :: See the commit that failed
+
+== The interactive todo list
+```
+pick   1fc6c95 Add report module
+reword 6b2481b Fx typo                # change the message
+edit   dd1475c Add export             # stop here to amend
+squash c619268 More export            # join, edit messages
+fixup  fa39187 Forgot a file          # join, drop message
+fixup -C 8a1c2d3 Better wording       # join, use THIS message
+drop   4ca2acc Debug output           # or delete the line
+exec   make test                      # run a command
+break                                 # stop, continue later
+label  base                           # name this point
+reset  base                           # go back to it
+merge -C a1b2c3d topic                # recreate a merge
+update-ref refs/heads/part-1          # move a branch here
+```
+Oldest commit first, the reverse of `git log`. Reorder lines to reorder commits. One-letter forms work: `p r e s f d x b l t m u`.
+
+== Clean up before review
+```
+$ git commit --fixup=dd1475c          # fix an older commit
+$ git commit --fixup=amend:6b2481b    # and its message
+$ git rebase -i --autosquash origin/main
+$ git range-diff @{u}...HEAD          # compare old and new
+$ git push --force-with-lease
+```
+Set `rebase.autoSquash=true` to make `--autosquash` the default for interactive rebases.
+
+== Split a commit
+```
+$ git rebase -i <commit>^     # mark it "edit"
+$ git reset HEAD^             # undo it, keep the files
+$ git add -p && git commit -m "First half"
+$ git add -A && git commit -m "Second half"
+$ git rebase --continue
+```
+Or in one step: `git history split <commit>`.
+
+== Stacked branches
+```
+main --- A --- B  part-1
+                \
+                 C --- D  part-2  (checked out)
+$ git rebase --update-refs main
+Updated the following refs with --update-refs:
+        refs/heads/part-1
+```
+Both branches now sit on the new `main`. Set `rebase.updateRefs=true` to make this the default.
+
+== git history (experimental)
+A focused alternative to small interactive rebases. It also moves every local branch that contains the commit, and does not run hooks.
+git history reword <commit> :: Change a message
+git history split <commit> :: Divide it, hunk by hunk
+git history fixup <commit> :: Fold the staged changes into it (2.55)
+git history drop <commit> :: Remove it (2.56)
+--dry-run :: Print the ref updates only
+--update-refs=head :: Move only the current branch
+It cannot rewrite history containing merges, and stops rather than leave you in a conflict.
+
+== Cherry-pick
+git cherry-pick <commit> :: Copy a commit onto the current branch
+git cherry-pick <a>..<b> :: A range, without *a* itself
+git cherry-pick <a>^..<b> :: A range, with *a*
+git cherry-pick -x <commit> :: Note the origin in the message; good for backports
+git cherry-pick -n <commit> :: Apply without committing
+git cherry-pick -e <commit> :: Edit the message
+git cherry-pick -m 1 <merge> :: Copy what a merge brought in
+git cherry-pick --empty=drop <a>..<b> :: Skip changes already present
+git cherry-pick --continue / --skip / --abort :: After a conflict
+git cherry -v main topic :: `+` not yet in `main`, `-` an equivalent is there
+
+== Revert
+git revert <commit> :: New commit that undoes an old one
+git revert <a>..<b> :: Undo a range, newest first
+git revert -n <a>..<b> :: Combine into one commit of your own
+git revert -m 1 <merge> :: Undo a merge, keeping the first parent's side
+git revert --reference <commit> :: Refer to it as "hash (subject, date)"
+! After reverting a merge, merging that branch again brings nothing back: Git sees it as already merged. Revert the revert first.
+
+== Reset: three depths
+|`git reset …`|Moves branch|Resets index|Resets files|
+|`--soft <commit>`|yes|no|no|
+|`--mixed <commit>` (default)|yes|yes|no|
+|`--hard <commit>`|yes|yes|yes, edits lost|
+|`--keep <commit>`|yes|yes|yes, but stops if an edit would be lost|
+|`--merge <commit>`|yes|yes|keeps unstaged edits|
+|`<path>` only|no|that path|no|
+git reset --soft HEAD~3 && git commit :: Squash the last three commits
+git reset --hard @{u} :: Match upstream, dropping local work
+git reset --hard ORIG_HEAD :: Undo the last merge, rebase or reset
+
+== Pushing rewritten history
+git push --force-with-lease :: Overwrite only if the remote is where you last saw it
+git push --force-with-lease --force-if-includes :: And you have integrated what was there
+git push --force :: Overwrite regardless. Avoid
+! Editors that fetch in the background can defeat a plain `--force-with-lease`. Adding `--force-if-includes` closes that gap.
+To recover when a colleague rewrote a branch you have work on: `git pull --rebase`. Git uses the reflog to skip commits that were dropped upstream.
+
+== Comparing two versions of a series
+```
+$ git range-diff main old-topic new-topic
+1:  1fc6c95 = 1:  a9c1e02 Add report module
+2:  6b2481b ! 2:  77d0c15 Fix typo
+3:  4ca2acc < -:  ------- Debug output
+-:  ------- > 3:  c3e9f4b Add tests
+```
+`=` same patch, `!` changed, `<` dropped, `>` new.
+
+== git replay (experimental)
+Rebases without a working tree, so it works in bare repositories and on servers. Updates refs in one transaction.
+git replay --onto <new> <old>..<branch> :: Rebase a range
+git replay --advance <branch> <range> :: Cherry-pick onto a branch
+git replay --revert <branch> <range> :: Revert onto a branch
+git replay --linearize … :: Drop merges, flatten (2.56)
+
+== Rewriting whole repositories
+To remove a leaked file or extract a directory from all history, the Git project recommends `git filter-repo`, a separate tool.
+```
+$ git filter-repo --invert-paths --path secrets.env
+$ git filter-repo --subdirectory-filter lib/parser
+$ git filter-repo --strip-blobs-bigger-than 20M
+```
+! `git filter-branch` ships with Git but is slow and full of traps. Its own manual advises against it.
+`git replace <old> <new>` substitutes one object for another without rewriting; `git replace --graft <commit> <parent>` changes parents.
+
+== The safety net
+git reflog :: Every position `HEAD` has had
+git reset --hard HEAD@{2} :: Go back to one of them
+git branch rescue <hash> :: Keep an old commit alive
+Entries last 90 days, or 30 if the commit is unreachable from the branch tip.

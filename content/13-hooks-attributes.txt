@@ -1,0 +1,203 @@
+@num 13
+@title Hooks, attributes and automation
+@subtitle Run your own code at the right moment, and tell Git how to treat each file
+@group deep
+@hero hooks
+@hero_h 800
+
+== Hook basics
+- A hook is an executable file in `.git/hooks/` named after the event, with no extension. Any language works.
+- A non-zero exit stops the operation, if the hook runs before it.
+- Hooks are **not** copied by `git clone`. Nobody can make you run one by having you clone.
+- Client hooks are a convenience: `--no-verify` skips several of them. Enforce rules on the server or in CI.
+core.hooksPath :: Use a shared directory, such as `.githooks` in the repository
+git hook run <event> :: Run by hand; `--ignore-missing` helps scripts
+git hook list <event> :: Which hooks would run (2.54)
+
+== Hooks from configuration (2.54)
+```
+$ git config set --global hook.lint.event pre-commit
+$ git config set --global hook.lint.command ~/bin/lint
+$ git config set --global --append \
+    hook.lint.event pre-push
+$ git config set hook.lint.enabled false # in this repo
+```
+Several hooks can share one event and run in the order configured; a script in the hooks directory runs last.
+hook.<name>.parallel :: May run beside others (2.55)
+hook.jobs, hook.<event>.jobs :: How many at once; `-1` for all cores
+hook.<event>.enabled :: Turn an event off altogether
+Hooks that touch the working tree or the message, such as `pre-commit`, always run one at a time.
+
+== Client hooks
+pre-commit :: No input. Lint, format check, search for secrets
+prepare-commit-msg :: Message file, source, commit. Pre-fill the message
+commit-msg :: Message file. Check or fix the message
+post-commit :: Notification
+pre-merge-commit :: Like `pre-commit`, for automatic merges
+pre-rebase :: Upstream, branch. Refuse to rebase some branches
+post-checkout :: Old, new, flag (1 for a branch). Refresh dependencies
+post-merge :: Squash flag. The same after a pull
+post-rewrite :: `amend` or `rebase`; old and new hashes on stdin
+pre-push :: Remote name, URL; refs on stdin. Run tests
+pre-auto-gc :: Postpone automatic collection
+post-index-change :: After the index is written
+reference-transaction :: `preparing`, `prepared`, `committed` or `aborted`; refs on stdin
+applypatch-msg, pre-applypatch, post-applypatch :: For `git am`
+sendemail-validate :: Patch file. Check before sending
+fsmonitor-watchman :: Report changed files
+p4-changelist, p4-pre-submit, … :: For `git p4`
+
+== Server hooks
+pre-receive :: Once per push; `old new ref` lines on stdin. All or nothing
+update :: Once per ref; ref, old, new as arguments. Refuses single refs
+proc-receive :: Handle chosen refs yourself, such as `refs/for/*`
+post-receive :: Same input as pre-receive. Deploy, notify, start CI
+post-update :: Names of updated refs
+push-to-checkout :: With `receive.denyCurrentBranch=updateInstead`
+Push options arrive in `GIT_PUSH_OPTION_COUNT` and `GIT_PUSH_OPTION_<n>`. An all-zero hash means the ref is created or deleted.
+
+== Example: pre-commit
+```
+#!/bin/sh
+# refuse whitespace errors and conflict markers
+git diff --cached --check || exit 1
+
+# lint only what is staged
+git diff --cached --name-only --diff-filter=ACMR -z \
+    -- '*.py' | xargs -0 -r ruff check
+```
+
+== Example: commit-msg
+```
+#!/bin/sh
+# subject: at most 72 characters
+subject=$(head -n 1 "$1")
+if [ "${#subject}" -gt 72 ]; then
+    echo "Subject is ${#subject} characters" >&2
+    exit 1
+fi
+```
+
+== Example: pre-receive
+```
+#!/bin/sh
+# main accepts fast-forwards only
+while read -r old new ref; do
+    [ "$ref" = refs/heads/main ] || continue
+    # all zeros: main is being created, so allow it
+    case "$old" in *[!0]*) ;; *) continue ;; esac
+    git merge-base --is-ancestor "$old" "$new" || {
+        echo "main: no force push or deletion" >&2
+        exit 1
+    }
+done
+```
+
+== Attributes
+Rules per path, in `.gitattributes` next to the files, `.git/info/attributes`, or your own `core.attributesFile`. The last match wins, attribute by attribute.
+```
+# pattern      attributes
+*              text=auto
+*.sh           text eol=lf
+*.bat          text eol=crlf
+*.png          binary
+*.sln          text eol=crlf merge=union
+/vendor/**     linguist-vendored -diff
+/tests         export-ignore
+*.c            diff=cpp whitespace=tab-in-indent
+```
+name :: Set
+-name :: Unset
+name=<value> :: Set to a value
+!name :: Back to unspecified
+git check-attr -a <path> :: What applies to this file?
+
+== Line endings
+text=auto :: Git decides what is text and stores it with LF
+text, -text :: Always text; never touch it
+eol=lf, eol=crlf :: Line ending in the working tree
+working-tree-encoding=UTF-16LE-BOM :: Stored as UTF-8, converted on checkout
+```
+$ echo "* text=auto" > .gitattributes
+$ git add --renormalize .
+$ git commit -m "Normalise line endings"
+$ git ls-files --eol        # index, files, attributes
+```
+Commit this file rather than asking everyone to set `core.autocrlf`.
+
+== Other attributes
+diff=<driver> :: Hunk headers, words, text conversion
+merge=<driver> :: `text`, `binary`, `union`, or your own
+binary :: Short for `-diff -merge -text`
+conflict-marker-size=<n> :: Longer markers for files full of `=====`
+whitespace=<rules> :: As `core.whitespace`, per path
+filter=<driver> :: Convert on add and checkout
+ident :: Expand `$Id$` to the blob hash
+export-ignore :: Leave out of `git archive`
+export-subst :: Expand `$Format:%H$` in archives
+-delta :: Do not try delta compression
+encoding=<name> :: Character set for `gitk` and `git gui`
+
+== Filters: clean and smudge
+```
+              clean  (git add)
+ working tree ---------------->  repository
+              <----------------
+              smudge (checkout)
+
+# .gitattributes
+*.ipynb filter=nbstrip
+```
+```
+$ git config set filter.nbstrip.clean \
+    "jupyter nbconvert --clear-output --stdin \
+     --stdout --log-level=ERROR"
+$ git config set filter.nbstrip.smudge cat
+$ git config set filter.nbstrip.required true
+```
+filter.<name>.process :: One long-running process for all files; used by Git LFS
+Filter commands are local configuration; a clone brings only the attribute.
+
+== Your own merge driver
+```
+# .gitattributes:  package-lock.json merge=npm
+$ git config set merge.npm.name "rebuild lock file"
+$ git config set merge.npm.driver \
+    "npx npm-merge-driver merge %A %O %B %P"
+```
+`%O` base, `%A` ours and also the output, `%B` theirs, `%L` marker size, `%P` path, `%S %X %Y` labels. Exit 0 when clean.
+
+== Scripting safely
+- Use plumbing, and `-z` with `--porcelain` or `--format`, when names may contain anything.
+- Write `--` before paths and `--end-of-options` before revisions from outside.
+- Set `GIT_TERMINAL_PROMPT=0` so nothing waits for input.
+- Inside a hook `GIT_DIR` and others are set. Unset them before working in a different repository: `unset $(git rev-parse --local-env-vars)`.
+- Test exit codes: `git diff --quiet`, `git rev-parse --verify -q`, `git merge-base --is-ancestor`.
+git var GIT_DEFAULT_BRANCH :: Ask Git for its own values
+git rev-parse --parseopt, git sh-setup :: Helpers for shell scripts
+git fast-export / git fast-import :: Stream history in and out
+
+== Git in CI
+git clone --filter=tree:0 <url> :: All commits, fast
+git fetch origin <hash> :: One exact commit, if the server allows it
+git describe --tags --always --dirty :: A version string
+git diff --name-only origin/main...HEAD :: What did this branch change?
+git log -1 --format=%ct :: Time stamp for reproducible builds
+git clean -ffdx && git reset --hard :: Reset a reused workspace
+
+== Example: post-checkout
+```
+#!/bin/sh
+# after switching branch, reinstall if the lock file moved
+[ "$3" = 1 ] || exit 0
+git diff --quiet "$1" "$2" -- package-lock.json ||
+    npm ci
+```
+
+== Share hooks with a team
+```
+$ mkdir .githooks && git mv hooks/* .githooks/
+$ git add --chmod=+x .githooks/pre-commit
+$ git config set core.hooksPath .githooks
+```
+Each person runs the last line once, for example from `make setup`. Managers such as *pre-commit*, *husky* and *lefthook* do the same with more features.

@@ -1,0 +1,177 @@
+@num 12
+@title Large projects and many repositories
+@subtitle Worktrees, submodules, subtrees, sparse and partial clones, and keeping it all fast
+@group deep
+@hero clones
+@hero_h 660
+
+== Worktrees
+Several branches checked out at once, in separate directories that share one repository. Better than a second clone or a rushed stash.
+git worktree add ../fix main :: Check out `main` in a new directory
+git worktree add -b hotfix ../fix v2.1 :: With a new branch
+git worktree add ../review :: New branch named after the directory
+git worktree add --detach ../try HEAD~5 :: No branch
+git worktree add --orphan <path> :: Empty history, such as for documentation
+git worktree list -v :: All of them, with state
+git worktree move <path> <new> :: Relocate
+git worktree lock --reason <text> <path> :: Protect one on a removable disk
+git worktree remove <path> :: Delete it
+git worktree prune :: Forget directories you deleted yourself
+git worktree repair :: Fix links after moving things by hand
+```
+$ git worktree add ../app-hotfix -b hotfix v2.1
+$ cd ../app-hotfix && make test
+$ git commit -am "Fix crash on empty input"
+$ cd - && git worktree remove ../app-hotfix
+```
+- A branch can be checked out in only one worktree at a time.
+- Shared: objects, branches, tags, config, hooks, stash. Separate: `HEAD`, index, files, and operations in progress.
+- Set `extensions.worktreeConfig=true` to allow settings per worktree.
+
+== Submodules
+Another repository at a path inside yours, pinned to one exact commit.
+git submodule add -b main <url> <path> :: Add one; writes `.gitmodules`
+git clone --recurse-submodules <url> :: Clone with them
+git submodule update --init --recursive :: Fetch them after a plain clone
+git submodule update --remote :: Move to the latest upstream commit
+git submodule status :: Pinned commits; `+` means it differs
+git submodule foreach 'git status -s' :: Run in each
+git submodule sync --recursive :: Copy changed URLs into your config
+git submodule set-url <path> <url> :: Change the URL
+git submodule deinit <path> :: Remove its files
+git submodule absorbgitdirs :: Move embedded `.git` directories into yours
+git rm <path> :: Remove for good; also clears `.gitmodules`
+```
+[submodule "lib/parser"]
+    path   = lib/parser
+    url    = https://example.com/parser.git
+    branch = main          # for update --remote
+    shallow = true
+```
+submodule.recurse=true :: `switch`, `pull` and others update submodules too
+push.recurseSubmodules=check :: Refuse to push if a submodule commit is unpublished
+status.submoduleSummary, diff.submodule=log :: Show which commits changed
+! `submodule update` leaves a detached `HEAD`. Switch to a branch inside the submodule before you commit there.
+
+== Subtrees
+Another project's files copied into yours, with or without its history. People who clone need to know nothing about it.
+git subtree add --prefix=lib/p <url> main --squash :: Bring it in
+git subtree pull --prefix=lib/p <url> main --squash :: Update
+git subtree push --prefix=lib/p <url> topic :: Send your changes back
+git subtree split --prefix=lib/p -b only-p :: Extract a directory's history
+`git subtree` is in `contrib/`; some distributions package it separately.
+
+== Which one?
+|Need|Use|
+|Pin an exact version of a library|package manager first, then submodule|
+|Edit two projects together, history kept apart|submodule|
+|Vendor code that clones must contain|subtree|
+|Two branches of one project at once|worktree|
+|A few directories of a huge repository|sparse checkout|
+|Large binary files|Git LFS, or large-object promisors|
+
+== Sparse checkout
+The full history, but only some directories on disk.
+git sparse-checkout set <dir> <dir> :: Keep these, plus top-level files
+git sparse-checkout add <dir> :: Add more
+git sparse-checkout list :: Show the selection
+git sparse-checkout reapply :: After a merge wrote extra files
+git sparse-checkout clean --dry-run :: Leftovers outside the selection (2.52)
+git sparse-checkout disable :: Everything back
+git sparse-checkout set --sparse-index <dir> :: Also shrink the index; faster
+```
+$ git clone --filter=blob:none --sparse <url> mono
+$ cd mono
+$ git sparse-checkout set services/api libs/common
+```
+*Cone mode*, the default, selects whole directories and is fast. `--no-cone` accepts ignore-style patterns but is slow and not recommended.
+
+== Partial clone
+Missing objects come from the *promisor* remote when needed.
+--filter=blob:none :: No blobs up front
+--filter=blob:limit=1m :: No blobs of this size or larger
+--filter=tree:0 :: No trees or blobs
+--filter=object:type=<type> :: Only one kind of object
+git backfill :: Download missing blobs in batches (2.49)
+git backfill --sparse <range> :: Only for your directories; ranges since 2.54
+git rev-list --objects --all --missing=print :: What is missing
+git repack -ad --filter=blob:limit=<size> --filter-to=<dir> :: Move large blobs elsewhere, for servers
+git repack -a -d --drop-filtered --filter=blob:limit=<size> :: Reclaim space locally (2.56)
+Commands that read many old files, such as `blame` or `log -p`, are slow until blobs arrive, and need a network.
+
+== Shallow clone
+git fetch --deepen=100 :: A little more history
+git fetch --unshallow :: All of it
+git rev-parse --is-shallow-repository :: Check
+! `merge-base`, `describe`, `blame` and changelog tools give wrong or missing answers in shallow clones. In CI, prefer `--filter=tree:0` when history is needed.
+
+== Maintenance
+git maintenance start :: Schedule background jobs for this repository
+git maintenance run --auto :: Run now, only if needed
+git maintenance run --task=<task> :: One job
+git maintenance is-needed :: Is there anything to do? (2.53)
+git maintenance stop, git maintenance unregister :: Turn off
+|Task|Does|
+|`prefetch`|fetches ahead into `refs/prefetch/`|
+|`commit-graph`|updates the commit graph|
+|`loose-objects`|packs loose objects|
+|`incremental-repack`|merges small packs|
+|`geometric-repack`|keeps pack sizes in a progression|
+|`pack-refs`|packs refs|
+|`gc`|full collection|
+|`reflog-expire`, `rerere-gc`, `worktree-prune`|clean-up|
+
+|Strategy|Use|
+|`geometric`|default for manual and automatic runs (2.54)|
+|`incremental`|gentle hourly, daily and weekly jobs; set by `start`|
+|`gc`|the traditional single task|
+
+== Garbage collection
+git gc :: Pack, prune old unreachable objects, tidy up
+git gc --prune=now :: Delete unreachable objects at once
+git gc --aggressive :: Recompute all deltas. Slow, rarely worth it
+gc.auto :: Loose objects before automatic collection, 6700
+gc.autoPackLimit :: Packs before it, 50
+gc.bigPackThreshold :: Leave packs this large alone
+gc.cruftPacks :: Keep unreachable objects in a cruft pack
+
+== Caches that make it fast
+git commit-graph write --reachable --changed-paths :: Faster history walks, `log -- <path>` and `blame`
+git multi-pack-index write --bitmap :: One index across all packs
+git repack -adb :: With a reachability bitmap, for servers
+git config set core.fsmonitor true :: Watch files instead of scanning; Windows, macOS, and Linux since 2.55
+git config set core.untrackedCache true :: Remember untracked files
+git update-index --split-index :: Write only index changes
+git config set feature.manyFiles true :: A preset for many files
+git config set feature.experimental true :: Try future defaults
+index.threads, checkout.workers=0 :: Use all cores to read the index and write files
+pack.threads, pack.windowMemory :: Limit the cost of packing
+fetch.writeCommitGraph :: Update the graph on each fetch
+
+== Scalar
+A command shipped with Git that applies the recommended settings for very large repositories.
+scalar clone <url> :: Blobless, sparse, with background maintenance
+scalar register :: Apply to an existing repository
+scalar reconfigure --all :: Refresh settings after upgrading Git
+scalar diagnose :: Collect data for a report
+
+== Find out what is big or slow
+git count-objects -vH :: Size on disk
+git repo structure :: Counts, sizes and the largest objects (2.52)
+git diagnose :: Archive of statistics
+GIT_TRACE2_PERF=1 git status :: Where the time goes
+git status -uno :: Is untracked scanning the cost?
+```
+# the ten largest blobs in history
+$ git rev-list --objects --all |
+    git cat-file --batch-check='%(objecttype) '\
+'%(objectsize) %(objectname) %(rest)' |
+    grep ^blob | sort -k2 -n -r | head
+```
+
+== Large files
+Git compresses binaries poorly and keeps every version for ever. Options:
+- **Keep them out.** Build artefacts belong in a package store.
+- **Git LFS**, a separate extension: pointers in Git, content on a server. `git lfs track "*.psd"`
+- **Large-object promisors:** the server offloads large blobs and partial clones fetch them when needed.
+- `core.bigFileThreshold` (512 MiB) sets where Git stops trying to compute deltas.

@@ -1,0 +1,176 @@
+@num 8
+@title Revisions, refs and pathspecs
+@subtitle Every way to name a commit, a range, a file or a date
+@group share
+@hero revs
+@hero_h 660
+
+== Naming one commit
+dae86e1950b1277e545cee180551750029cfe735 :: The full hash always works
+dae86e :: A unique prefix, at least four characters
+v1.7.4.2-679-g3bee7fb :: `git describe` output; the part after `g` is used
+main, heads/main, refs/heads/main :: A branch, increasingly explicit
+v2.1, tags/v2.1 :: A tag
+origin/main :: A remote-tracking branch
+origin :: Short for `origin/HEAD`, the remote's default branch
+HEAD, @ :: The commit you are on
+@{-1}, - :: The branch you were on before; `-` works with `switch`, `checkout`, `merge`, `rebase`
+:/<text> :: Youngest commit, on any ref, whose message matches
+<rev>^{/<text>} :: Youngest match reachable from *rev*
+
+== Walking to ancestors
+<rev>^ :: First parent
+<rev>^2 :: Second parent: the branch that was merged in
+<rev>^0 :: The commit itself; useful to see through a tag or detach
+<rev>~ :: First parent, the same as `^`
+<rev>~3 :: Three first parents back, the same as `^^^`
+<rev>~3^2 :: Combine them freely
+> In Windows `cmd.exe`, `^` is an escape character. Quote it, or use `~1`.
+
+== Converting to another type
+<tag>^{} :: Follow tags to whatever they point at
+<rev>^{commit} :: Must lead to a commit
+<rev>^{tree} :: The tree of a commit
+<rev>:<path> :: A file or directory in that commit
+<rev>:./<path> :: Relative to the current directory
+<rev>: :: The top-level tree
+:<path>, :0:<path> :: The staged version
+:1:<path>, :2:<path>, :3:<path> :: In a conflict: base, ours, theirs
+
+== Reflog and time
+HEAD@{0}, HEAD@{1} :: Now; before the last move of `HEAD`
+main@{2} :: Where *main* pointed two updates ago
+@{3} :: The same for the current branch
+main@{yesterday} :: Where it pointed then
+main@{"2026-09-01 09:30"} :: At an exact time
+@{u}, main@{upstream} :: The configured upstream
+@{push} :: Where `git push` would go
+! `main@{yesterday}` asks **your** reflog where your branch was. It does not mean the newest commit from yesterday; for that use `git log --until=yesterday -1`.
+
+== Ranges
+A..B :: Reachable from B but not from A. The same as `B ^A`
+A...B :: Reachable from either, but not from both
+..B, A.. :: The missing side means `HEAD`
+^A :: Exclude A and all its ancestors
+A B ^C ^D :: Any number of includes and excludes
+A --not B C :: Flip the meaning of what follows
+<rev>^@ :: All parents of *rev*, without it
+<rev>^! :: Only that commit, without its ancestors
+<rev>^-, <rev>^-2 :: What a merge brought in: `rev^1..rev`, or excluding parent 2
+! `git diff` uses the dots differently. `git diff A..B` compares the two ends; `git diff A...B` compares B with the merge base.
+
+== Useful selections
+git log @{u}.. :: Not pushed yet
+git log ..@{u} :: Fetched, not integrated
+git log ORIG_HEAD.. :: What the last pull or merge brought
+git log main..topic --no-merges :: Commits for review
+git log v2.0..v2.1 -- src/ :: Between releases, one directory
+git log --all --not origin/main :: Everything not in the remote main
+git log <merge>^1..<merge>^2 :: Commits of a merged branch
+git diff HEAD~3 :: Working tree against three commits ago
+git show main~2:src/app.c :: An old version of a file
+git switch --detach v2.1^0 :: Look at a release
+
+== Special refs
+HEAD :: Current branch or commit
+ORIG_HEAD :: Position before the last merge, rebase or reset
+FETCH_HEAD :: What the last fetch brought
+MERGE_HEAD :: The commits being merged
+CHERRY_PICK_HEAD, REVERT_HEAD :: The commit being picked or reverted
+REBASE_HEAD :: The commit a rebase stopped at
+BISECT_HEAD :: Commit to test, with `bisect --no-checkout`
+AUTO_MERGE :: Tree with conflict markers, as the merge left it; compare using `git diff AUTO_MERGE`
+refs/stash :: The newest stash
+
+== Where a short name is looked up
+For a name such as `topic`, the first match wins:
+```
+1  .git/topic            (HEAD, MERGE_HEAD, ...)
+2  refs/topic
+3  refs/tags/topic       # tags come before branches
+4  refs/heads/topic
+5  refs/remotes/topic
+6  refs/remotes/topic/HEAD
+```
+If a branch and a tag share a name, Git warns that it is ambiguous. Write `heads/topic` or `tags/topic`.
+
+== Asking about revisions: rev-parse
+git rev-parse <rev> :: Print the hash
+git rev-parse --short <rev> :: Shortest unique form
+git rev-parse --verify --quiet <rev> :: Does it exist? Safe in scripts
+git rev-parse --abbrev-ref HEAD :: Current branch name
+git rev-parse --abbrev-ref @{u} :: Its upstream
+git rev-parse --symbolic-full-name <name> :: The full ref name
+git rev-parse --show-toplevel :: Root of the working tree
+git rev-parse --git-dir :: Where `.git` is
+git rev-parse --git-path hooks :: Path of something inside it
+git rev-parse --show-prefix :: Current directory below the root
+git rev-parse --is-inside-work-tree :: `true` or `false`
+git rev-parse --show-object-format :: `sha1` or `sha256`
+
+== Listing refs
+git for-each-ref :: Every ref, for scripts
+git for-each-ref --sort=-committerdate --count=5 refs/heads :: Latest five branches
+git for-each-ref --format="%(refname:short) %(upstream:track)" refs/heads :: Ahead and behind for each
+git for-each-ref --points-at <commit> :: Refs on exactly this commit
+git for-each-ref --merged main refs/heads :: Branches in *main*
+git refs list, git refs exists <ref> :: The newer front-end (2.52)
+git show-ref --branches --tags :: Hash and name
+git symbolic-ref HEAD :: The branch `HEAD` names
+|Format field|Gives|
+|`%(objectname:short)`|hash|
+|`%(committerdate:relative)`|age|
+|`%(authorname)`, `%(subject)`|from the commit|
+|`%(upstream:short)`, `%(push)`|tracking|
+|`%(ahead-behind:main)`|two counts against a commit|
+|`%(HEAD)`|`*` on the current branch|
+|`%(if)…%(then)…%(else)…%(end)`|conditions|
+
+== Pathspecs
+A pathspec limits a command to certain files. It works with `add`, `restore`, `log`, `diff`, `grep`, `ls-files`, `stash`, `commit` and more.
+src/ :: A directory and everything in it
+'*.c' :: Matches at any depth, because `*` also matches `/`
+'src/*.c' :: Also matches `src/a/b.c`
+file[0-9].txt :: Character sets
+Quote patterns so that Git, not the shell, expands them.
+
+== Pathspec magic
+':!docs/' :: Everything except; long form `:(exclude)docs/`
+':/README*' :: From the top of the tree; long form `:(top)`
+':(icase)readme*' :: Ignore case
+':(literal)a*b.txt' :: No wildcards
+':(glob)src/*.c' :: `*` stops at `/`, and `**` crosses directories
+':(attr:lang=c)' :: Files with a gitattributes value
+':(top,icase)license' :: Combine several
+```
+$ git grep -n TODO -- '*.py' ':!vendor/' ':!*_test.py'
+$ git diff main -- . ':(exclude)package-lock.json'
+$ git log -p -- ':(glob)src/**/Makefile'
+$ git add -- ':(attr:builtin_objectmode=100755)'
+```
+--pathspec-from-file=<file> :: Read them from a file, or `-` for stdin
+
+== Dates Git understands
+Wherever a date is accepted (`--since`, `--until`, `@{…}`, `--date`):
+2026-09-01, 2026.09.01, 09/01/2026 :: Plain dates
+2026-09-01T10:30:00+02:00 :: ISO 8601
+"Tue, 1 Sep 2026 10:30:00 +0200" :: RFC 2822
+@1788250364 :: Seconds since 1970
+yesterday, noon, tea, midnight :: Words; *tea* is 17:00
+"2 weeks ago", 3.days.ago :: Relative
+"last friday", "1 month 2 days ago" :: Combined
+now, never :: `never` is useful for expiry settings
+! A date without a time uses the **current time of day**. Write `--since="2026-09-01 00:00"` to include the whole day.
+
+== When a name is both a branch and a file
+git log topic -- :: It is a revision
+git log -- topic :: It is a path
+git checkout -- topic :: Restore the file
+git switch topic :: Always a branch
+Scripts should always include `--`. Use `--end-of-options` before revisions that come from user input.
+
+== Short hashes
+git rev-parse --short=10 <rev> :: At least ten digits
+git rev-parse --disambiguate=<prefix> :: Every object with this prefix
+core.abbrev :: `auto` grows with the repository; `no` prints full hashes
+Short hashes can become ambiguous as a project grows. In commit messages, write the subject and date too: `git show -s --format=reference <commit>`.

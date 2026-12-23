@@ -1,0 +1,178 @@
+@num 20
+@title What changed, 2025 to today
+@subtitle Git 2.48 to 2.56, the 2.98 pre-release, and what Git 3.0 will change
+@group past
+@cols 4
+@order strict
+@badge 2.48 to 3.0
+@hero t20
+@hero_h 560
+
+== 2.48 (Jan 2025)
+- `git fetch` creates a missing `origin/HEAD`, controlled by `remote.<name>.followRemoteHEAD`.
+- `git range-diff --diff-merges`: include merge commits in the comparison.
+- `git rebase --rebase-merges` labels with branch names.
+- The policy for breaking changes is written down.
+- Meson joins Make as a way to build Git.
+`origin/HEAD` lets you write just `origin` for the default branch of a remote, whatever it is called.
+
+
+== 2.49 (Mar 2025)
+- `git backfill` downloads missing blobs in batches.
+- `git clone --revision`: one exact commit.
+- Better delta compression through a new path hash: `git repack --name-hash-version`.
+- The first optional Rust code.
+```
+$ git clone --revision=<hash> <url>
+$ git backfill --sparse
+```
+
+
+== 2.50 (Jun 2025)
+- `git merge-tree --quiet`: does it merge cleanly?
+- `git reflog drop`: delete one reflog completely.
+- `git diff-pairs`: turn raw differences into patches, for servers.
+- `git cat-file --filter`: list objects, leaving out some kinds.
+- `git maintenance` learns `reflog-expire`, `rerere-gc` and `worktree-prune`.
+```
+$ git merge-tree --quiet main topic &&
+    echo "merges cleanly"
+```
+
+
+== 2.51 (Aug 2025)
+- `git stash export` and `git stash import`: move stashes to another machine.
+- `git switch` and `git restore` are no longer experimental.
+- `pull.autostash`: put local edits aside on every pull.
+- `git for-each-ref --start-after`: list refs page by page.
+- `git whatchanged` deprecated.
+```
+$ git stash export --to-ref refs/stashes/me
+$ git push origin refs/stashes/me
+```
+Move stashes between machines for the first time.
+
+
+== 2.52 (Nov 2025)
+- `git last-modified`: last commit per path.
+- `git repo info` and `git repo structure`: facts for scripts; sizes and counts for people.
+- `git refs list` and `git refs exists`: a single front-end for working with refs.
+- `git sparse-checkout clean`: remove leftovers outside your sparse directories.
+- `geometric` maintenance strategy.
+- `stash.index`, and `:(optional)` paths in configuration.
+```
+$ git last-modified -r src/
+$ git repo structure
+```
+The geometric strategy never repacks everything at once, so upkeep stays short in huge repositories.
+
+
+== 2.53 (Feb 2026)
+- `git maintenance is-needed`: ask before doing the work.
+- `git blame --diff-algorithm`: choose a better diff for blame.
+- `incomplete-line` whitespace check.
+- `git replay` updates refs itself, in one transaction.
+- `gitdatamodel`, a new manual page.
+The data model manual explains objects, refs and the index in a few pages. Read it with `git help datamodel`.
+
+
+== 2.54 (Apr 2026)
+- **`git history`**: `reword` and `split`, experimental.
+- **Hooks in configuration**, several per event.
+- `geometric` maintenance by default.
+- `status.compareBranches`: show how you compare with several branches.
+- `git rebase --trailer`: add a trailer to every replayed commit.
+- `git rev-list --maximal-only`: leave out commits contained in others.
+- `http.maxRetries`: retry after "429 Too Many Requests"; off by default.
+```
+$ git history reword HEAD~3
+$ git history split HEAD~2
+$ git config set hook.lint.event pre-commit
+$ git config set hook.lint.command ./lint.sh
+```
+
+
+== 2.55 (Jun 2026)
+- `git history fixup`: fold staged changes into an older commit.
+- Built-in `fsmonitor` daemon for Linux.
+- Configured hooks can run in parallel.
+- `git push` to a remote group.
+- `git url-parse` and `git format-rev`: take URLs apart; format commit names in running text.
+- `git checkout -m` keeps your changes in a stash.
+- `--max-count-oldest`; a limit on `--graph` lanes.
+- **Rust is required by default** to build, but can be turned off.
+```
+$ git config set remotes.all "origin mirror"
+$ git push all main
+```
+
+
+== 2.56 (Sep 2026): the current release
+- `git add --resolved`: stage only the conflicts you have finished.
+- `git branch --delete-merged`: clean up branches that have landed.
+- `git history drop`: remove one commit from the past.
+- `git bisect --reset-when-found`: return to your branch when the search ends.
+- `git refs create`, `delete`, `update` and `rename`.
+- `git repack --drop-filtered`: give space back in a partial clone.
+- `includeIf` can test the `worktree` location.
+- `git replay --linearize`: flatten merges while replaying.
+- Root commits stand out in `git log --graph`.
+- Exit code 0 for `-h`.
+```
+$ git add --resolved && git merge --continue
+$ git branch --dry-run \
+    --delete-merged 'origin/*'
+$ git bisect run --reset-when-found ./test.sh
+```
+
+
+== Security releases
+- **2.48.1**, January 2025: credential prompts and helpers could be misled by crafted URLs.
+- **2.50.1**, July 2025: a crafted submodule path could run code while cloning.
+**2.56.1**, with 2.50.2, 2.51.3, 2.52.1, 2.53.1, 2.54.1 and 2.55.1, fixes six vulnerabilities:
+- CVE-2026-105437, CVE-2026-111760, CVE-2026-113408, CVE-2026-114466, CVE-2026-114467 and CVE-2026-114469.
+Anyone on an older version should update.
+
+== 2.98: in preparation
+Release candidate 2 is dated 13 December 2026. Its notes call it the antepenultimate release before 3.0. Contents may still change.
+- `git history squash`, and signing in `git history`.
+- `.git-blame-ignore-revs` used automatically.
+- `@{p}` as short for `@{push}`.
+- `includeIf` can test the host name.
+- `core.useNanosec`: tell apart edits made within the same second.
+- `git ls-remote --show-object-format`: learn the hash type, even of an empty repository.
+- `git var` gives parts of an identity, with `-z`.
+- A new manual page on security boundaries, `gitsecurityboundary`.
+- Options now say *ref storage format*: `--ref-storage-format`.
+
+== Git 3.0: new defaults
+There is no release date. The last release before it will have long-term support.
+|What|Until now|Git 3.0|
+|Hash in new repositories|SHA-1|SHA-256|
+|Ref storage in new repositories|`files`|`reftable`|
+|First branch|`master`|`main`|
+|`safe.bareRepository`|`all`|`explicit`|
+|Rust to build Git|on by default|required|
+Existing repositories keep working as they are.
+
+== Git 3.0: removals
+- `git whatchanged`: use `git log --raw`.
+- `git pack-redundant`: too slow, and unused.
+- Grafts in `info/grafts`: use `git replace`.
+- Remotes in `.git/branches` and `.git/remotes`.
+- `git name-rev --stdin`: use `--annotate-stdin`.
+- `core.commentString=auto`: pick a comment character yourself.
+- Writing `core.preferSymlinkRefs`.
+`git checkout` stays.
+
+== Get ready for 3.0 today
+```
+$ git config set --global \
+    init.defaultBranch main
+$ git config set --global \
+    safe.bareRepository explicit
+# test your tools with a trial repository
+$ git init --object-format=sha256 \
+    --ref-format=reftable trial
+```
+Check that your hosting service, IDE and libraries accept SHA-256 and `reftable` before relying on them.

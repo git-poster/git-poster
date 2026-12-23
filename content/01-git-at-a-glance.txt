@@ -1,0 +1,168 @@
+@num 1
+@title Git at a glance
+@subtitle The mental model, the first hour, and the commands you will use every day
+@group work
+@hero areas
+@hero_h 800
+
+== What Git is
+Git is a distributed version control system. Every clone holds the full project history, so committing, branching, diffing and searching need no network.
+- **Snapshots, not differences.** Each commit records the complete state of every tracked file. Unchanged files are shared between commits, so this costs little.
+- **Content-addressed.** Every object is named by the hash of its content. Any corruption or tampering changes the name.
+- **Commits form a graph.** A commit points to its parents: none for a root commit, one normally, two or more for a merge.
+- **Branches are cheap.** A branch is a movable name for one commit. Creating one writes a single small ref.
+- **Nearly everything only adds.** Committed work is hard to lose; uncommitted work is easy to lose. Commit early.
+
+== The words you need
+repository :: Objects, refs and configuration; normally the `.git` directory
+working tree :: The checked-out files you edit
+index :: The proposed next commit; also called the staging area
+commit :: A snapshot with author, date, message and parents
+branch :: A name that moves forward as you commit
+tag :: A name that stays on one commit, for releases
+HEAD :: Where you are: usually a branch, sometimes a commit (*detached*)
+remote :: A short name for another copy's URL, usually `origin`
+upstream :: The remote branch your branch tracks, written `@{u}`
+ref :: Any name for an object: branch, tag, remote-tracking branch
+clone :: A full copy of a repository, linked to its source
+fork :: A server-side clone under your account; a hosting feature, not a Git one
+
+== First-time setup
+```
+$ git config set --global user.name  "Ana Ruiz"
+$ git config set --global user.email ana@example.com
+$ git config set --global init.defaultBranch main
+$ git config set --global core.editor "code --wait"
+$ git config list --show-origin --show-scope
+```
+Name and email are stored in every commit you make. They are labels, not a login; signing in is handled by SSH keys or a credential helper.
+
+== Start a repository
+git init :: Turn the current directory into a repository
+git init -b main <dir> :: Create a directory with first branch `main`
+git clone <url> :: Copy a repository into a new directory
+git clone <url> <dir> :: Same, choosing the directory name
+git clone --depth=1 <url> :: Latest snapshot only
+git clone -b <branch> <url> :: Check out a given branch or tag
+
+== A complete first session
+```
+$ git init -b main demo && cd demo
+$ echo "# Demo" > README.md
+$ git status --short
+?? README.md
+$ git add README.md
+$ git commit -m "Add README"
+$ git switch -c topic        # create a branch, go there
+$ echo "Usage: run it" >> README.md
+$ git commit -am "Describe usage"
+$ git switch main
+$ git merge topic            # fast-forward
+$ git log --oneline --graph
+$ git remote add origin git@example.com:ana/demo.git
+$ git push -u origin main    # -u remembers the upstream
+```
+
+== The daily loop
+git pull --ff-only :: Update from upstream; stop if histories diverged
+git switch -c <topic> :: Start work on a new branch
+git status :: See what changed and what to do next
+git diff :: Review edits that are not staged yet
+git add -p :: Stage hunk by hunk
+git diff --staged :: Review exactly what will be committed
+git commit :: Record it, with a message in your editor
+git push -u origin HEAD :: Publish the current branch under its own name
+git fetch --prune :: See others' work; forget deleted branches
+
+== Which command? Old and new
+|Task|Clear modern command|Older equivalent|
+|Change branch|`git switch topic`|`git checkout topic`|
+|Create branch|`git switch -c topic`|`git checkout -b topic`|
+|Discard edits|`git restore file`|`git checkout -- file`|
+|Unstage|`git restore --staged file`|`git reset HEAD file`|
+|Read a setting|`git config get key`|`git config key`|
+|Raw history|`git log --raw`|`git whatchanged`|
+Both columns work, except `git whatchanged`, which now refuses to run without an override. `checkout` is not going away; `switch` and `restore` only split its two jobs.
+
+== Getting help
+git help <command> :: The full manual page
+git <command> -h :: One-screen option summary
+git help -a :: Every command, with one-line descriptions
+git help -g :: Concept guides such as `gitglossary`
+git help -c :: Every configuration variable
+git help everyday :: A useful minimum set of commands
+git help -w <command> :: Open the manual in a browser
+git version --build-options :: Version and build details
+
+== Anatomy of a command
+```
+git -C ../app --no-pager log --oneline -5 main -- src/
+    |______________________| |_| |__________| |__|    |__|
+     options for git itself  cmd  its options  rev     path
+```
+-C <path> :: Run as if started in that directory
+-c <name>=<value> :: Set configuration for this one command
+--no-pager, -P :: Print directly, without a pager
+--git-dir, --work-tree :: Point at an unusual layout
+-- :: Everything after this is a path, never a branch
+Short options combine (`-am`), long options can be shortened while unique, and most have a `--no-` form.
+
+== What is inside .git
+HEAD :: The current branch
+config :: Settings for this repository
+index :: The staging area, a binary file
+objects/ :: All content, loose or packed
+refs/, packed-refs :: Branches, tags, remote-tracking refs
+logs/ :: The reflog: where each ref has been
+hooks/ :: Scripts run on events
+info/exclude :: Private ignore rules, not shared
+worktrees/, modules/ :: Linked worktrees and submodules
+
+== Habits that pay off
+- Make each commit one logical change that builds and passes its tests.
+- Read `git status` fully. It names the state and the way out of it.
+- Review with `git diff --staged` before every commit.
+- Use a branch for everything; delete it after merging.
+- Rewrite only commits nobody else has. Use `revert` on shared ones.
+- Never commit secrets. If one escapes, revoke it first, then clean up.
+- Before a risky step, run `git branch backup`. It costs nothing.
+> `git status` at the start, in the middle and at the end answers most questions beginners have.
+
+== Commits, branches and HEAD
+```
+A --- B --- C          main
+       \
+        D --- E        topic  <- HEAD
+```
+- Here `HEAD` names `topic`, and `topic` names commit E.
+- Committing adds F after E and moves `topic` to F. `main` stays.
+- `git switch main` moves `HEAD` and makes your files match C.
+- B is the merge base: the last commit both branches share.
+
+== Get someone else's project running
+```
+$ git clone https://example.com/project/app.git
+$ cd app
+$ git log --oneline -10      # what is happening?
+$ git branch -r              # what else is there?
+$ git switch develop         # follow a remote branch
+$ git shortlog -sn | head    # who can I ask?
+$ git tag --sort=-v:refname | head -3
+```
+
+== Quick fixes
+git restore <file> :: Throw away edits to a file
+git restore --staged <file> :: Unstage it
+git commit --amend :: Repair the last commit
+git revert <commit> :: Undo a published commit
+git stash :: Put work aside for a moment
+git merge --abort :: Back out of a merge
+git reflog :: Find a commit you lost
+Poster 10 covers these and more.
+
+== The rest of this series
+2 to 5 :: Configuring, recording, branching, rewriting
+6 to 10 :: Sharing, searching, naming, comparing, undoing
+11 to 14 :: Internals, scale, automation, security
+15 :: Every command in one table
+16 to 20 :: What changed, version by version

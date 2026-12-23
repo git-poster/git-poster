@@ -1,0 +1,174 @@
+@num 3
+@title Recording changes
+@subtitle Status, staging, committing, stashing, ignoring and cleaning
+@group work
+@hero lifecycle
+@hero_h 640
+
+== Reading git status
+```
+$ git status --short --branch
+## topic...origin/topic [ahead 2, behind 1]
+M  staged.c        # X column: index against HEAD
+ M edited.c        # Y column: working tree against index
+MM both.c          # staged, then edited again
+A  new.c           # added
+D  gone.c          # deletion staged
+R  old.c -> new2.c # renamed
+UU clash.c         # both sides modified: conflict
+?? notes.txt       # untracked
+!! build/          # ignored, shown with --ignored
+```
+git status -s :: Short format
+git status -sb :: Short, plus branch and ahead/behind counts
+git status -v :: Include the staged diff; `-vv` adds the unstaged one
+git status -uno :: Skip untracked files; faster in large trees
+git status --ignored :: Also list ignored files
+git status --porcelain=v2 :: Stable format for scripts; add `-z` for NUL separators
+
+== Conflict codes
+|Code|Our side|Their side|
+|`UU`|modified|modified|
+|`AA`|added|added|
+|`DD`|deleted|deleted|
+|`AU` / `UA`|added / other|other / added|
+|`DU`|deleted|modified|
+|`UD`|modified|deleted|
+
+== Staging
+git add <path> :: Stage new and changed files, and deletions
+git add . :: Everything below the current directory
+git add -A :: Everything in the whole working tree
+git add -u :: Tracked files only: edits and deletions
+git add -p :: Choose hunks one by one
+git add -i :: Interactive menu
+git add -e :: Edit the patch itself before staging
+git add -N <file> :: Record the intent to add, so `git diff` shows it
+git add -n <path> :: Dry run
+git add -f <path> :: Add even if ignored
+git add --resolved :: Stage only conflicted files that have no markers left (2.56)
+git add --renormalize . :: Re-apply line-ending rules to every file
+git add --chmod=+x <file> :: Stage the executable bit, also on Windows
+
+== Keys in git add -p
+|Key|Action|Key|Action|
+|`y`|stage this hunk|`n`|skip it|
+|`a`|stage it and the rest of the file|`d`|skip it and the rest of the file|
+|`s`|split into smaller hunks|`e`|edit the hunk by hand|
+|`j` `k`|next, previous undecided|`J` `K`|next, previous hunk|
+|`g`|go to a hunk by number|`/`|search with a regex|
+|`p` `P`|print; print in the pager|`q`|quit, keeping choices so far|
+The same keys work in `restore -p`, `reset -p`, `stash -p`, `checkout -p` and `commit -p`. In the `e` editor, delete `+` lines to leave them out and turn `-` into a space to keep a line.
+
+== Committing
+git commit :: Write the message in your editor
+git commit -m <subject> -m <body> :: Each `-m` is a paragraph
+git commit -a :: Stage edits to tracked files first
+git commit -p :: Pick hunks, then commit
+git commit -v :: Show the diff below the message
+git commit <path> :: Commit just these files, ignoring the index
+git commit --amend :: Replace the last commit
+git commit --amend --no-edit :: Same message, new content
+git commit --fixup=<commit> :: Mark as a fix for an earlier commit
+git commit --fixup=reword:<commit> :: Only change that commit's message
+git commit --allow-empty :: No changes; useful to trigger CI
+git commit -C <commit> :: Reuse message, author and date; `-c` also opens the editor
+git commit --reset-author :: With `--amend`: make yourself the author
+git commit --author="<name> <mail>" :: Credit someone else
+git commit --date=<date> :: Set the author date
+git commit -s :: Add a `Signed-off-by` trailer
+git commit --trailer "Reviewed-by: Sam" :: Add any trailer
+git commit -S :: Sign with GPG, SSH or X.509
+git commit -n :: Skip the `pre-commit` and `commit-msg` hooks
+git commit --dry-run :: Show what would be committed
+git commit -F <file> :: Read the message from a file; `-` for stdin
+
+== A good commit message
+%% message
+Write the subject so it completes "If applied, this commit will …". Explain reasons, not mechanics; the diff shows the mechanics.
+commit.template :: A file used to start each message
+commit.cleanup :: How comments and blank lines are stripped
+git interpret-trailers --parse :: Extract trailers from a message
+
+== Removing and renaming
+git rm <file> :: Delete from disk and stage the deletion
+git rm --cached <file> :: Stop tracking, keep the file
+git rm -r <dir> :: Recursively
+git rm -f <file> :: Even if it has uncommitted changes
+git mv <old> <new> :: Rename and stage
+git mv -n <old> <new> :: Check without doing it
+Git stores no rename records. It detects renames when showing history, by comparing content (50% similar by default). Commit renames separately from large edits so detection works.
+
+== Discarding and unstaging
+git restore <path> :: Overwrite the file from the index
+git restore --staged <path> :: Unstage, keep the edits
+git restore -SW <path> :: Reset both index and file to `HEAD`
+git restore -s <commit> <path> :: Bring back an old version
+git restore -p :: Choose hunks to discard
+git restore --ours / --theirs <path> :: Take one side of a conflict
+! `git restore <path>` throws away edits that exist nowhere else. The reflog cannot help. If unsure, use `git stash`.
+
+== Stash
+git stash push -m <message> :: Shelve tracked changes
+git stash push -u :: Include untracked files; `-a` adds ignored ones
+git stash push --staged :: Only what is staged
+git stash push -k :: Keep staged changes in place
+git stash push -p :: Choose hunks
+git stash push -- <path> :: Only these paths
+git stash list :: Newest first: `stash@{0}`
+git stash show -p stash@{1} :: View as a patch
+git stash pop :: Apply the newest and drop it
+git stash apply --index :: Apply, restore staging, keep the entry
+git stash branch <name> :: New branch from where the stash was made
+git stash drop stash@{1} :: Delete one entry
+git stash clear :: Delete every entry
+git stash export --to-ref <ref> :: Share or back up stashes (2.51); `import` reads them
+If `pop` conflicts, the entry is kept. Drop it yourself once resolved.
+
+== Ignoring files
+```
+# .gitignore: the last matching rule wins
+*.log            # any .log file, at any depth
+!keep.log        # except this one
+/TODO            # only in this directory
+build/           # directories named build, anywhere
+doc/*.txt        # doc/a.txt, not doc/x/a.txt
+doc/**/*.pdf     # at any depth below doc
+**/cache         # same as: cache
+data[0-9].csv    # character class
+\#literal        # escape a leading # or !
+```
+In a real file, comments need their own line.
+.gitignore :: Shared; commit it. Can exist in any directory
+.git/info/exclude :: Private to this clone
+core.excludesFile :: Personal, for all repositories: editor and OS files
+git check-ignore -v <path> :: Which rule ignores this file?
+git ls-files -o -i --exclude-standard :: List ignored files
+- Rules do not affect files already tracked. Run `git rm --cached` first.
+- You cannot re-include a file whose parent directory is excluded. Use `dir/*` with `!dir/keep` instead.
+
+== Cleaning the working tree
+git clean -n :: Dry run. Always start here
+git clean -f :: Delete untracked files
+git clean -fd :: And untracked directories
+git clean -fx :: And ignored files: a pristine tree
+git clean -fX :: Only ignored files: remove build output
+git clean -i :: Choose interactively
+git clean -fd -e <pattern> :: Spare matching files
+! `git clean` deletes files Git never stored. There is no undo.
+
+== Files Git should leave alone
+git update-index --skip-worktree <file> :: Pretend the file is unchanged, for local edits
+git update-index --no-skip-worktree <file> :: Undo that
+git ls-files -v :: `S` marks skip-worktree, lower case marks assume-unchanged
+Neither flag is designed for local configuration files; updates touching them will still stop. A tracked `config.example` with an ignored `config` is more robust.
+
+== Recipe: split one messy change
+```
+$ git add -p                  # stage only the bug fix
+$ git stash push -k -u        # hide the rest, test this
+$ make test
+$ git commit -m "Fix rounding in totals"
+$ git stash pop               # bring the rest back
+$ git add -A && git commit -m "Add CSV export"
+```

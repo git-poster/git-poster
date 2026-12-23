@@ -1,0 +1,180 @@
+@num 19
+@title What changed, 2022 to 2024
+@subtitle Git 2.35 to 2.47: stacked branches, scalar, cruft packs, reftable and a new git config
+@group past
+@cols 4
+@order strict
+@badge 2.35 to 2.47
+@hero t19
+@hero_h 560
+
+== 2.35 (Jan 2022)
+- `zdiff3` conflict style.
+- `git stash --staged`: stash only what is in the index.
+- `git am --empty`: decide what to do with mails that have no patch.
+- `git sparse-checkout set` takes over from `init`.
+- `git var GIT_DEFAULT_BRANCH`: ask for the name of the first branch.
+```
+$ git config --global \
+    merge.conflictStyle zdiff3
+$ git stash push --staged
+```
+`zdiff3` shows the common ancestor, as `diff3` does, but leaves out lines both sides agree on.
+
+
+== 2.36 (Apr 2022)
+- `git log --remerge-diff`: see how conflicts were really resolved.
+- `git fetch --refetch`: download everything again, to repair or refilter.
+- `git ls-tree --format`: choose the columns to print.
+- `git cat-file --batch-command`: one process can answer many kinds of query.
+- `git branch --recurse-submodules`: create matching branches in submodules.
+- `core.fsync`: finer control of flushing to disk.
+```
+$ git show --remerge-diff <merge>
+```
+Shows what a person changed by hand while resolving a merge: the part that ordinary review never saw.
+
+
+== 2.37 (Jun 2022)
+- Cruft packs: `git gc --cruft`.
+- Built-in `fsmonitor` daemon for Windows and macOS.
+- `push.autoSetupRemote`: no more `--set-upstream` on the first push.
+- `git add -i` rewritten in C becomes the default.
+- `git sparse-checkout` uses cone mode by default.
+```
+$ git config --global \
+    push.autoSetupRemote true
+$ git config core.fsmonitor true
+```
+Cruft packs keep unreachable objects together in one file instead of as thousands of loose ones.
+
+
+== 2.38 (Oct 2022)
+- **`scalar`** becomes part of Git.
+- `git rebase --update-refs` for stacked branches.
+- `git merge-tree --write-tree`: merges without a working tree.
+- `safe.bareRepository`: do not trust bare repositories found inside others.
+- `git clone --bundle-uri`: start from a static bundle, fetch the rest.
+```
+$ git rebase --update-refs main
+$ git merge-tree --write-tree main topic
+```
+Scalar began at Microsoft, to run the Windows repository on Git.
+
+
+== 2.39 (Dec 2022)
+- `git shortlog` groups by any format.
+- `git merge-tree --stdin`: try many merges in one process.
+- The file system monitor is off by default on network drives.
+```
+$ git shortlog -s --group=format:%as HEAD
+```
+Commits per day, in this case.
+
+
+== 2.40 (Mar 2023)
+- `--source` for `git check-attr`.
+- The scripted `git add -p` is removed.
+- `git bisect` is entirely in C.
+- Servers can advertise bundles to speed up clones.
+The rewriting of shell and Perl commands in C, begun in 2007, is nearly complete.
+
+
+== 2.41 (Jun 2023)
+- `git fetch --porcelain`: output that scripts can rely on.
+- Cruft packs on by default in `git gc`.
+- `%(ahead-behind:<committish>)` in `git for-each-ref`.
+- `.rev` files written by default.
+```
+$ git for-each-ref --format=\
+'%(refname:short) %(ahead-behind:main)' \
+    refs/heads
+```
+
+
+== 2.42 (Aug 2023)
+- `git for-each-ref --exclude`: skip whole groups of refs, quickly.
+- `git pack-refs --include` and `--exclude`: choose which refs to pack.
+- `git diff --no-index` reads named pipes.
+- SHA-256 repositories are no longer called experimental.
+```
+$ git for-each-ref --exclude=refs/pull
+$ git diff --no-index <(sort a) <(sort b)
+```
+
+
+== 2.43 (Nov 2023)
+- `git repack --filter`: write some objects to a separate pack.
+- `git repack --max-cruft-size`: limit the size of packs with unreachable objects.
+- `%(decorate)` in `git log --format`.
+- `git log --dd`: short for first-parent diffs with patches.
+- `git maintenance` spreads its schedule at random.
+```
+$ git repack -ad --filter=blob:limit=1m \
+    --filter-to=/cold/objects
+```
+Servers can move large, rarely used files to cheaper storage.
+
+
+== 2.44 (Feb 2024)
+- `git replay`, experimental: rebase on a server.
+- `builtin_objectmode` pathspec attribute.
+- `fetch.all`: plain `git fetch` contacts all remotes.
+- `git rebase --autosquash` without `-i`.
+- `git checkout -B` refuses a branch in use elsewhere.
+```
+$ git replay --onto main old-main..topic
+```
+
+
+== 2.45 (Apr 2024)
+- **`reftable`**: a new storage format for refs.
+- `git reflog list`: see which refs have a reflog.
+- `git cherry-pick --empty`: drop, keep or stop at commits that become empty.
+- `core.commentChar` may be several characters.
+- `git config --comment`: explain a setting next to it.
+```
+$ git init --ref-format=reftable
+```
+One file per branch strains file systems once there are many thousands. `reftable` stores them in compact sorted tables with atomic updates.
+
+
+== 2.46 (Jul 2024)
+- `git config` gets subcommands: `git config get`, and so on.
+- `git refs migrate`: convert a repository to `reftable`.
+- `--no-advice`: silence all hints, for tools.
+- `git tag --trailer`: add trailers to a tag message.
+- Credential helpers can carry Bearer and NTLM authentication.
+- Pseudo-merge bitmaps for repositories with many refs.
+```
+$ git config list
+$ git config get user.email
+$ git config set --global user.name Ana
+$ git config unset alias.old
+```
+The old options such as `--get` and `--unset-all` still work.
+
+
+== 2.47 (Oct 2024)
+- Incremental multi-pack indexes.
+- `%(is-base:<commit>)`: which branch is it based on?
+- Object format and ref format defaults settable in configuration.
+- `git mergetool` supports VSCode.
+```
+$ git for-each-ref --format=\
+'%(refname) %(is-base:HEAD)' refs/heads
+```
+
+
+== Security in this period
+- **2.35.2**, April 2022: `safe.directory`. Git refuses repositories owned by another user.
+- **2.38.1**, October 2022: local clones with symbolic links; `protocol.file.allow` becomes `user`.
+- **2.39.1**, January 2023: integer overflows in `.gitattributes` parsing and `git log --format`.
+- **2.45.1**, May 2024: code could run while cloning with submodules.
+
+== Upgrading across these versions
+Changes most likely to surprise you when moving from 2.34 or older to 2.47:
+- "Dubious ownership" errors in containers, CI and shared folders: add the path to `safe.directory`.
+- Submodules with local paths are refused: allow with `-c protocol.file.allow=always` where you trust them.
+- `git sparse-checkout` treats its arguments as directories; pass `--no-cone` for patterns.
+- `git checkout -B` stops if another worktree uses the branch.

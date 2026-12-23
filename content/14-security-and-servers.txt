@@ -1,0 +1,204 @@
+@num 14
+@title Security, signing and servers
+@subtitle Trust, signatures, credentials, protocols, and hosting your own repositories
+@group deep
+@hero protocol
+@hero_h 600
+
+== What Git does and does not protect
+- Hashes detect **accidental and malicious change** to content, once you trust a commit hash.
+- Author and committer names are **plain text**. Anyone can write any name. Only signatures prove who made a commit.
+- Cloning does not run code from the repository. **Building it does**, and so does opening it in some editors.
+- Anything pushed should be considered public to everyone with read access, for ever.
+- Commands run inside a repository obey its `.git/config`. Never run Git inside a `.git` directory received from someone else, such as in a zip file. Clone it instead.
+
+== Signing with SSH
+```
+$ git config set --global gpg.format ssh
+$ git config set --global user.signingKey \
+    ~/.ssh/id_ed25519.pub
+$ git config set --global commit.gpgSign true
+$ git config set --global tag.gpgSign true
+# so that you can verify others
+$ git config set --global gpg.ssh.allowedSignersFile \
+    ~/.config/git/allowed_signers
+```
+```
+# allowed_signers
+ana@example.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5…
+li@example.com valid-before="20270101" ssh-ed25519 AAAA…
+```
+Verifying needs that file. A hosting service uses the signing keys registered in your account.
+
+== Signing with GPG or X.509
+```
+$ gpg --list-secret-keys --keyid-format=long
+$ git config set --global user.signingKey 3AA5C34371567BD2
+$ export GPG_TTY=$(tty)     # for the passphrase prompt
+```
+gpg.format=openpgp :: The default
+gpg.format=x509 :: S/MIME certificates, with `gpgsm`
+gpg.program, gpg.ssh.program :: Use a different signing program
+gpg.minTrustLevel :: Reject less trusted keys
+
+== Creating and checking signatures
+git commit -S :: Sign a commit
+git tag -s <name> :: Sign a tag
+git rebase -S, git merge -S :: Sign new commits
+git push --signed :: Sign the push itself, if the server supports it
+git log --show-signature :: Check each commit
+git verify-commit <commit> :: Exit code tells the result
+git verify-tag <tag> :: The same for tags
+git merge --verify-signatures <branch> :: Refuse an unsigned tip
+|`%G?`|Meaning|
+|`G`|good|
+|`B`|bad: content does not match|
+|`U`|good, validity unknown|
+|`X` `Y`|good, but signature or key has expired|
+|`R`|good, but key was revoked|
+|`E`|cannot check, such as a missing key|
+|`N`|not signed|
+Rebasing, amending and squashing discard old signatures. Squash merges on a website are signed by the website.
+
+== Safety settings
+safe.directory :: Repositories owned by someone else that you trust
+safe.bareRepository=explicit :: Ignore bare repositories hidden inside others. The default from Git 3.0
+transfer.fsckObjects=true :: Check every object on fetch and push
+protocol.<name>.allow :: `always`, `never` or `user`, per transport
+protocol.file.allow=user :: Already the default: submodules cannot use local paths
+core.protectNTFS, core.protectHFS :: Refuse paths that fool those file systems
+core.symlinks=false :: Check out links as text files
+credential.protectProtocol :: Refuse URLs with carriage returns
+http.sslVerify :: Leave it on. Use `http.sslCAInfo` for a private authority
+receive.denyNonFastForwards :: No forced pushes, server-wide
+> Update Git promptly. Releases 2.50.2 to 2.56.1 in autumn 2026 were security fixes.
+
+== Opening a repository you do not trust
+```
+$ git clone --no-checkout --no-recurse-submodules \
+    -c core.hooksPath=/dev/null <url> review
+$ cd review
+$ git ls-tree -r HEAD | grep -E '^(120000|160000)'
+$ git show HEAD:.gitmodules
+$ git show HEAD:.gitattributes
+```
+Lists symbolic links and submodules, and shows attributes, before any file is written. For serious doubt, use a container or virtual machine.
+
+== Keeping secrets out
+- Put `.env`, key files and local configuration in `.gitignore` from the first commit.
+- Scan in `pre-commit` and again on the server or in CI.
+- Do not put tokens in remote URLs. They end up in `.git/config` and in process lists.
+- Use short-lived tokens with the smallest scope, one key per machine, and hardware-backed SSH keys (`ssh-keygen -t ed25519-sk`).
+git log --all -p -S<secret> :: Was this ever committed?
+git grep <secret> $(git rev-list --all) :: Every version that contains it
+
+== Credentials
+Git asks each helper in turn for `get`, then tells it to `store` or `erase`.
+```
+$ printf 'protocol=https\nhost=example.com\n\n' |
+    git credential fill
+protocol=https
+host=example.com
+username=ana
+password=…
+```
+|Helper|Keeps it|
+|`cache`|in memory, for 15 minutes by default|
+|`store`|in a plain text file|
+|`osxkeychain`, `wincred`, `libsecret`|in the system store|
+|Git Credential Manager|system store, with OAuth and 2FA|
+An empty `credential.helper` value clears helpers set in earlier files.
+
+== Transports
+|Transport|Server side|Sign-in|Notes|
+|SSH|`sshd`|keys|simple and secure|
+|Smart HTTP|web server plus `http-backend`|token, password, certificate|passes proxies|
+|Dumb HTTP|any static web server|web server|fetch only; slow|
+|`git://`|`git daemon`|none|port 9418, unencrypted|
+|Local path|none|file permissions|very fast|
+protocol.version :: `2` by default, so the server sends only the refs you ask for
+GIT_TRACE_PACKET=1 git ls-remote :: Watch the conversation
+
+== Host a repository over SSH
+```
+# on the server
+$ sudo adduser --shell "$(command -v git-shell)" git
+$ sudo -u git git init --bare --shared=group \
+    /srv/git/app.git
+# on your machine
+$ git remote add origin git@host:/srv/git/app.git
+$ git push -u origin main
+```
+`git-shell` allows only Git commands. Put `restrict` before each key in `authorized_keys`.
+git init --shared=group :: Group members may write
+git symbolic-ref HEAD refs/heads/main :: Set the default branch of a bare repository
+
+== Host over HTTPS
+```
+# Apache, with git-http-backend
+SetEnv GIT_PROJECT_ROOT /srv/git
+SetEnv GIT_HTTP_EXPORT_ALL
+ScriptAlias /git/ /usr/libexec/git-core/git-http-backend/
+<LocationMatch "^/git/.*/git-receive-pack$">
+    AuthType Basic
+    AuthName "Push access"
+    AuthUserFile /etc/git.htpasswd
+    Require valid-user
+</LocationMatch>
+```
+Anyone can fetch; pushing needs a login. The path of `git-core` differs between systems: see `git --exec-path`.
+git daemon --base-path=/srv/git --export-all :: Read-only, anonymous
+git instaweb, gitweb :: Browse in a web browser
+
+== Server configuration
+receive.denyDeletes :: Refuse to delete refs
+receive.denyCurrentBranch :: What to do on a push to a checked-out branch
+receive.maxInputSize :: Limit the size of one push
+receive.fsckObjects :: Check what is received
+receive.advertisePushOptions :: Accept `git push -o`
+receive.certNonceSeed :: Enable signed pushes
+uploadpack.allowFilter :: Permit partial clones
+uploadpack.allowReachableSHA1InWant :: Permit fetching by hash
+uploadpack.packObjectsHook :: Wrap or cache pack creation
+transfer.hideRefs :: Hide internal refs
+transfer.bundleURI :: Use bundles advertised by the server
+repack.writeBitmaps :: Fast clones; on by default in bare repositories
+
+== Namespaces, alternates and bundles
+GIT_NAMESPACE=<name> :: Several sets of refs in one object store
+objects/info/alternates :: Borrow objects from another repository
+git repack -a -d && rm .git/objects/info/alternates :: Stop borrowing
+git clone --reference-if-able <path> --dissociate <url> :: Borrow only while cloning
+git bundle create - --all | gpg -e -r <key> > backup.gpg :: Encrypted backup
+! Do not delete objects from a repository that others borrow from. Their history breaks.
+
+== Back up a server
+```
+$ git clone --mirror git@host:app.git   # first time
+$ cd app.git && git remote update       # every night
+$ git fsck --connectivity-only          # and check it
+```
+A mirror follows deletions and force-pushes. Keep dated copies or bundles as well, and practise restoring.
+
+== SSH keys
+```
+$ ssh-keygen -t ed25519 -C "ana@laptop"
+$ ssh-add ~/.ssh/id_ed25519
+$ ssh -T git@example.com
+```
+```
+# ~/.ssh/config: two accounts on one host
+Host work
+    HostName example.com
+    User git
+    IdentityFile ~/.ssh/id_work
+    IdentitiesOnly yes
+```
+Then clone with `git clone work:team/app.git`.
+
+== Access rules
+Git itself has no users or permissions. Control comes from around it:
+- File system permissions, or `--shared=group`, for a simple server.
+- Gitolite, for rules per branch and per person over SSH.
+- Forgejo, Gitea, GitLab or GitHub, for accounts, review and protected branches.
+- `pre-receive` and `update` hooks, for rules of your own.

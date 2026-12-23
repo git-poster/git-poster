@@ -1,0 +1,185 @@
+@num 18
+@title What changed, 2018 to 2021
+@subtitle Git 2.20 to 2.34: switch and restore, sparse checkout, maintenance, a new merge engine
+@group past
+@cols 4
+@order strict
+@badge 2.20 to 2.34
+@hero t18
+@hero_h 560
+
+== 2.20 (Dec 2018)
+- `git rebase` rewritten in C.
+- `break` in interactive rebase.
+- `git format-patch --range-diff`: show reviewers what changed since the last version.
+- `git fetch` no longer moves existing tags without `--force`.
+- Configuration per worktree.
+- `tree:0` filter for treeless clones.
+```
+pick 1fc6c95 Add report
+break                    # stop here
+pick dd1475c Add export
+```
+
+
+== 2.21 (Feb 2019)
+- `--date=human`: short, readable dates.
+- `http.version`: choose HTTP/1.1 or HTTP/2.
+- `git log --format` can select trailers by key.
+Human dates leave out what you can guess: the year when it is this year, the date when it is today.
+
+
+== 2.22 (Jun 2019)
+- `git branch --show-current`: the plain name, for scripts.
+- `git rebase --rebase-merges` replaces `--preserve-merges`.
+- `git checkout --no-overlay`: also delete files the source does not have.
+- `trace2`: structured performance data.
+- Bitmaps on by default in bare repositories.
+```
+$ git rebase --rebase-merges main
+$ GIT_TRACE2_PERF=1 git status
+```
+
+
+== 2.23 (Aug 2019)
+- **`git switch` and `git restore`** split the two jobs of `git checkout`.
+- `git blame --ignore-rev`: look past commits that only reformat.
+- `includeIf` by branch: `onbranch`.
+- `git merge --quit` and `git cherry-pick --skip`: leave a merge as it is; pass over one commit.
+- `git log` applies the mailmap by default.
+```
+$ git switch -c topic
+$ git restore --staged app.c
+$ git blame --ignore-rev <reformat> app.c
+```
+`git checkout` did two unrelated jobs, one of which could destroy work. The new pair separates them. Both were marked experimental until 2.51.
+
+
+== 2.24 (Nov 2019)
+- `core.commitGraph` on by default.
+- `feature.manyFiles` and `feature.experimental`: presets for large repositories; early defaults.
+- `git filter-branch` warns and points to `git filter-repo`.
+- `--end-of-options`: protect scripts from names that start with a dash.
+- `git rebase --keep-base`: tidy commits without moving to a newer base.
+```
+$ git config feature.manyFiles true
+$ git rebase -i --keep-base main
+```
+
+
+== 2.25 (Jan 2020)
+- **`git sparse-checkout`**, with fast cone mode.
+- `--pathspec-from-file`: read long lists of paths from a file.
+- `--pretty=reference`: cite a commit as hash, subject and date.
+- `git submodule set-url`: change the address of a submodule.
+```
+$ git clone --filter=blob:none --sparse <url>
+$ git sparse-checkout set services/api
+```
+Together with partial clone, this makes monorepos workable: you download and check out only your part.
+
+
+== 2.26 (Mar 2020)
+- Protocol v2 becomes the default for `fetch`.
+- `git rebase` uses the `merge` backend by default.
+- `git config --show-scope`: system, global, local, worktree or command.
+The merge backend understands directory renames and keeps more context than the older patch-based one.
+
+
+== 2.27 (May 2020)
+- `git pull` warns when no strategy is chosen.
+- `git merge --autostash`: stash edits around a merge.
+- `git log --show-pulls`: include the merges that brought a change in.
+- Changed-path Bloom filters speed up `git log` on paths.
+- The default protocol goes back to v0 for one release.
+```
+$ git config pull.rebase true   # or
+$ git config pull.ff only
+```
+Since 2.33.1 `git pull` stops, rather than warns, if histories diverge and no choice is configured.
+
+
+== 2.28 (Jul 2020)
+- **`init.defaultBranch`**: choose the first branch name.
+- `git status` reports a sparse checkout.
+- `diff.relative`: always show paths relative to where you are.
+```
+$ git config --global init.defaultBranch main
+```
+Hosting services switched their own default to `main` in the same year.
+
+
+== 2.29 (Oct 2020)
+- **SHA-256 repositories**, experimental: `--object-format`.
+- `git maintenance run`: housekeeping split into separate tasks.
+- Protocol v2 is the default again.
+- Negative refspecs: exclude refs from a fetch.
+- `git shortlog --group`: count by committer or by trailer, not only by author.
+- `git bisect --first-parent`: treat each merged branch as one step.
+```
+$ git fetch origin \
+    'refs/heads/*:refs/remotes/origin/*' \
+    '^refs/heads/tmp/*'
+```
+
+
+== 2.30 (Dec 2020)
+- `git push --force-if-includes`: refuse to force over work you have not integrated.
+- `git maintenance` schedules background work.
+- `git diff -I<regex>`: ignore hunks in which every line matches.
+- `git diff --merge-base`: compare with the fork point.
+- `clone.defaultRemoteName`: call the first remote something other than `origin`.
+```
+$ git maintenance start
+$ git push --force-with-lease \
+    --force-if-includes
+```
+
+
+== 2.31 (Mar 2021)
+- `git maintenance` uses the native schedulers of macOS and Windows.
+- `git log --diff-merges`: choose how merges are displayed.
+- `rebase.forkPoint`: whether rebase uses the reflog to find the fork point.
+- `git rev-list --disk-usage`: how much space a range of commits takes.
+- On-disk reverse index for packs.
+The reverse index lets servers answer size questions and build packs without sorting millions of entries in memory each time.
+
+
+== 2.32 (Jun 2021)
+- `git commit --fixup=amend` and `--fixup=reword`: correct an older commit's content, message or both.
+- `git commit --trailer`: add `Reviewed-by` and similar lines while committing.
+- `git clone --reject-shallow`: do not clone from an incomplete source.
+- `git stash show` can include untracked files.
+- `push.negotiate`: agree on common commits first, to push less.
+- `GIT_CONFIG_GLOBAL` and `GIT_CONFIG_SYSTEM`: point to other configuration files.
+```
+$ git commit --fixup=reword:<commit>
+$ git commit --trailer "Fixes: #482"
+```
+
+
+== 2.33 (Aug 2021)
+- The new `ort` merge strategy can be chosen with `-s ort`: much faster with many renames.
+- `git rev-list --no-commit-header`: omit the extra line in formatted output.
+`ort` stands for "Ostensibly Recursive's Twin": the same results as `recursive`, rewritten from the ground up. Some rebases of large projects became hundreds of times faster.
+
+
+== 2.34 (Nov 2021)
+- **`ort` is the default merge strategy.**
+- **Sign with SSH keys**: `gpg.format` set to `ssh`.
+- `git rebase --preserve-merges` removed.
+- Multi-pack reachability bitmaps.
+- More commands use the sparse index.
+- `help.autoCorrect` can ask first.
+```
+$ git config gpg.format ssh
+$ git config user.signingKey ~/.ssh/id.pub
+$ git commit -S
+```
+Most developers already had an SSH key; few had GPG. Signing became practical for everyone.
+
+
+== Security in this period
+- **2.20.2 to 2.24.1**, December 2019: several path and submodule attacks closed, mostly on Windows.
+- **2.26.1 and 2.26.2**, April 2020: URLs could make credential helpers send a password to the wrong host.
+- **2.30.2**, March 2021: a clone could run code through delayed checkout on file systems that ignore case.

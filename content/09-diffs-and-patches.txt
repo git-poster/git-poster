@@ -1,0 +1,195 @@
+@num 9
+@title Diffs, patches and e-mail
+@subtitle Comparing anything with anything, and moving changes as text
+@group share
+@hero diff
+@hero_h 690
+
+== What to compare
+git diff :: Working tree against the index
+git diff --staged :: Index against `HEAD`; `--cached` is the same
+git diff HEAD :: Working tree against `HEAD`: staged and unstaged
+git diff <commit> :: Working tree against any commit
+git diff <a> <b> :: Two commits, the same as `a..b`
+git diff <a>...<b> :: What *b* did since it left *a*
+git diff --merge-base <a> :: Working tree against the fork point
+git diff <a>:<path> <b>:<path> :: Two versions, or two different files
+git diff <a> <b> -- <path> :: Limited to a path
+git diff --no-index <x> <y> :: Files or directories outside Git
+git diff -R :: Swap the two sides
+
+== How much to show
+--stat :: Bar chart per file
+--shortstat :: One line of totals
+--numstat :: Added, deleted, name; for scripts
+--dirstat=lines :: Share per directory
+--summary :: Creations, deletions, renames, mode changes
+--compact-summary :: The same, inside `--stat`
+--name-only, --name-status :: Names; with a status letter
+--raw :: Modes and hashes
+-U<n> :: Lines of context, default 3
+-W :: Whole functions as context
+--inter-hunk-context=<n> :: Join hunks that are this close
+--diff-filter=<letters> :: `A C D M R T U X B`; lower case excludes
+--exit-code, --quiet :: Exit 1 if different; say nothing
+-z :: NUL between names
+--output=<file> :: Write to a file
+--relative :: Only the current directory, with short paths
+
+== Algorithms
+|Name|Behaviour|
+|`myers`|The default. Fast; a small edit script|
+|`minimal`|Spends more time to get the smallest diff|
+|`patience`|Lines up lines that are unique on both sides; good for moved blocks|
+|`histogram`|Extends patience to rare lines; often the clearest for code|
+git diff --histogram :: Or `--diff-algorithm=histogram`
+diff.algorithm :: Set the default
+--anchored=<text> :: Keep this line matched
+--no-indent-heuristic :: Turn off the shift that aligns hunks with indentation
+
+== Whitespace
+-w :: Ignore all whitespace
+-b :: Ignore changes in its amount
+--ignore-space-at-eol :: Only at line ends
+--ignore-cr-at-eol :: Only CR at line ends
+--ignore-blank-lines :: Blank lines
+-I<regex> :: Ignore changes whose lines all match
+--check :: Report conflict markers and whitespace errors
+--ws-error-highlight=all :: Mark errors on old and context lines too
+core.whitespace :: `trailing-space`, `space-before-tab`, `indent-with-non-tab`, `tab-in-indent`, `cr-at-eol`, `incomplete-line`, `tabwidth=<n>`
+
+== Word by word
+```
+$ git diff --word-diff
+Set the [-timeout-]{+deadline+} to [-30-]{+60+} seconds.
+$ git diff --word-diff=color        # colour only
+$ git diff --word-diff-regex=.      # letter by letter
+```
+--color-words :: Short for colour mode
+diff.<driver>.wordRegex :: What counts as a word, per file type
+
+== Moved and renamed
+--color-moved :: Mark moved blocks in other colours
+--color-moved=dimmed-zebra :: Dim the uninteresting parts
+--color-moved-ws=allow-indentation-change :: Even when re-indented
+-M, -M90% :: Detect renames, with a threshold
+-C :: Detect copies of changed files; `-C -C` checks all files
+--no-renames :: Show as delete plus add
+-B :: Break total rewrites into delete and create
+-D :: Leave out the content of deleted files
+diff.renameLimit :: Raise it when Git skips rename detection
+diff.colorMoved :: Make it the default
+
+== Combined diff of a merge
+```
+diff --cc app.conf
+@@@ -1,3 -1,3 +1,3 @@@
+  name = demo
+- timeout = 30        # in ours, not in result
+ -timeout = 60        # in theirs, not in result
+++timeout = 45        # in neither parent
+```
+One column per parent. Lines marked `++` were written while resolving the merge and deserve the closest review.
+
+== File types and drivers
+```
+# .gitattributes
+*.py    diff=python
+*.ipynb diff=notebook
+*.png   diff=exif
+*.lock  -diff
+```
+```
+$ git config set diff.exif.textconv exiftool
+$ git config set diff.exif.cachetextconv true
+```
+Built-in function finders: `ada bash bibtex cpp csharp css dts elixir fortran fountain golang html ini java kotlin markdown matlab objc pascal perl php python r ruby rust scheme swift tex`.
+diff.<driver>.xfuncname :: Regex for hunk headers
+diff.<driver>.textconv :: Convert to text first, for viewing only
+diff.<driver>.command :: Use another program entirely
+--no-textconv, --no-ext-diff :: Switch these off
+
+== External tools
+git difftool :: Open each file in a viewer
+git difftool -d :: Whole directories at once
+git difftool -t <tool> -y :: Choose a tool, do not ask
+git difftool --tool-help :: What is available
+diff.external :: Replace the patch output
+
+== Making patches
+git format-patch <base> :: One file per commit after *base*
+git format-patch -1 <commit> :: Just one
+git format-patch -o out/ --cover-letter <base> :: With an introduction
+git format-patch -v2 --range-diff=<old> <base> :: A second version, with what changed
+git format-patch --interdiff=<old> <base> :: Difference of the results
+git format-patch --base=<commit> <base> :: Record what it applies to
+git format-patch --rfc <base> :: Mark as "[RFC PATCH]"
+git format-patch --stdout <base> > all.mbox :: Everything in one file
+git diff --binary > change.patch :: A plain patch, including binary files
+
+== The e-mailed patch
+```
+From 9b03d7142c6f… Mon Sep 17 00:00:00 2001
+From: Ana Ruiz <ana@example.com>
+Date: Tue, 1 Sep 2026 10:12:44 +0200
+Subject: [PATCH v2 1/3] Rank exact matches first
+
+Partial hits crowded out exact ones.    <- commit message
+
+Signed-off-by: Ana Ruiz <ana@example.com>
+---
+Changes since v1: added a test.         <- not committed
+ src/rank.c | 12 +++++++++---
+ 1 file changed, 9 insertions(+), 3 deletions(-)
+```
+Notes for reviewers go below the `---` line; `git am` drops them. The date in the first line is fixed and only identifies the format.
+
+== Applying patches
+git apply <patch> :: Change files, no commit
+git apply --check <patch> :: Would it apply?
+git apply --stat <patch> :: What is in it?
+git apply -3 <patch> :: Fall back to a three-way merge
+git apply --index, --cached :: Also the index; only the index
+git apply -R <patch> :: Undo it
+git apply --reject <patch> :: Apply what fits, leave `.rej` files
+git apply -p<n> --directory=<dir> :: Strip and add path parts
+git apply --whitespace=fix :: Repair whitespace errors
+git apply --include=<glob> / --exclude=<glob> :: Only some files
+
+== git am: mail to commits
+git am *.patch :: Apply in order, keeping author and message
+git am -3 :: Three-way merge when needed
+git am -s :: Add your sign-off
+git am --scissors :: Ignore text above a `-- >8 --` line
+git am --continue / --skip / --abort :: After a conflict
+git am --show-current-patch=diff :: See the one that failed
+
+== Sending
+```
+[sendemail]
+    smtpServer     = smtp.example.com
+    smtpServerPort = 587
+    smtpEncryption = tls
+    smtpUser       = ana@example.com
+    confirm        = always
+```
+git send-email --dry-run *.patch :: Check recipients first
+git send-email --annotate <base> :: Create, edit and send in one go
+git send-email --in-reply-to=<id> *.patch :: Continue a thread
+git send-email --cc-cmd=<script> *.patch :: Find reviewers by script
+git imap-send :: Put patches in your drafts folder instead
+
+== Comparing patch series
+git range-diff <base> <old> <new> :: Two versions of a branch
+git range-diff <a>..<b> <c>..<d> :: Two explicit ranges
+git range-diff @{u} @{1} @ :: Before and after the last rebase step
+git range-diff --creation-factor=<n> … :: How different a pair may be and still match
+git patch-id --stable :: A fingerprint of a change; survives rebasing
+git cherry main topic :: Which patches are already there
+
+== Plumbing
+git diff-files :: Working tree against the index
+git diff-index <tree> :: Against a tree; `--cached` uses the index
+git diff-tree -r <a> <b> :: Two trees
+git diff-tree --no-commit-id --name-only -r <commit> :: Files in one commit
+git merge-file <ours> <base> <theirs> :: Three-way merge of single files

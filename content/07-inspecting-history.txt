@@ -1,0 +1,170 @@
+@num 7
+@title Inspecting history
+@subtitle log, show, blame, grep, shortlog: finding what changed, when, by whom and why
+@group share
+@hero log
+@hero_h 600
+
+== Everyday log
+git log --oneline :: One line per commit
+git log --graph --oneline --all :: Every branch, drawn
+git log -5 :: Only the latest five
+git log -p :: With patches
+git log --stat :: Files and number of lines
+git log --shortstat, --numstat :: Totals only; numbers for scripts
+git log --name-status :: File names with A, M, D, R
+git log --first-parent :: Only the main line: one entry per merged branch
+git log --reverse :: Oldest first
+git log main..topic :: Commits on topic, not on main
+git log --branches --not --remotes :: Everything not pushed yet
+git show <commit> :: Message and patch
+git show <commit>:<path> :: A file as it was then
+git show --stat <tag> :: Tag message and summary
+
+== Choosing commits
+--since=<date>, --until=<date> :: By commit date: `2026-09-01`, `"2 weeks ago"`, `yesterday`
+--since-as-filter=<date> :: Check every commit instead of stopping at the first old one
+--author=<regex>, --committer=<regex> :: By person
+--grep=<regex> :: By message; `-i` ignores case
+--all-match, --invert-grep :: Require all patterns; keep non-matches
+-n <n>, --skip=<n> :: Limit and offset
+--max-count-oldest=<n> :: The oldest *n* in the range (2.55)
+--merges, --no-merges :: Only merges; none
+--min-parents=<n>, --max-parents=<n> :: `--max-parents=0` finds root commits
+--left-right, --cherry-pick :: With `a...b`: mark sides; drop equivalent patches
+--cherry-mark :: Mark equivalents with `=`
+--maximal-only :: Only commits not reachable from others shown (2.54)
+--ancestry-path :: Only commits between the two ends of a range
+--boundary :: Show where the range stops
+
+== Searching content
+git log -S<text> :: Commits that change **how often** the text occurs: added or removed
+git log -S<regex> --pickaxe-regex :: The same with a regex
+git log -G<regex> :: Commits whose **changed lines** match
+git log -S<text> --pickaxe-all :: Show the whole commit, not just the matching files
+git log --find-object=<hash> :: Commits that add or remove a blob
+git log -L <a>,<b>:<file> :: History of a line range
+git log -L :<func>:<file> :: History of a function
+```
+$ git log -S"max_retries" --oneline -- src/
+$ git log -L :parse_date:src/report.py
+$ git log -G"TODO|FIXME" --since="1 month ago" -p
+```
+> Use `-S` to learn when something appeared or vanished. Use `-G` to see every edit to lines that mention it.
+
+== Following files
+git log -- <path> :: Commits touching a path, even a deleted one
+git log --follow -- <file> :: Continue across renames, one file only
+git log --diff-filter=D --name-only :: When were files deleted?
+git log --diff-filter=A -- <file> :: Who added it?
+git log --full-history -- <path> :: Do not simplify away merged branches
+git log --show-pulls -- <path> :: Also the merges that first brought it in
+git log --all --full-history -- "**/name.c" :: Find a file anywhere, ever
+Filter letters: `A`dded, `C`opied, `D`eleted, `M`odified, `R`enamed, `T`ype changed, `U`nmerged. Lower case excludes.
+
+== Order of commits
+--date-order :: By commit date, children before parents
+--author-date-order :: The same by author date
+--topo-order :: Keep each line of history together
+--no-walk :: Only the commits named
+By default commits appear by commit date, most recent first. `--graph` implies `--topo-order`.
+
+== Formatting
+```
+$ git log --format="%h %ad %<(12,trunc)%an %s%d" --date=short
+9b03d71 2026-09-01 Ana Ruiz     Rank exact matches first
+```
+|Code|Meaning|Code|Meaning|
+|`%H` `%h`|hash, short|`%T` `%P`|tree, parents|
+|`%an` `%ae`|author name, mail|`%cn` `%ce`|committer|
+|`%aN` `%aE`|author via mailmap|`%al`|mail local part|
+|`%ad` `%ar`|author date, relative|`%cd` `%cr`|commit date|
+|`%aI` `%at`|strict ISO, Unix time|`%ah`|human date|
+|`%s` `%b`|subject, body|`%B`|raw message|
+|`%d` `%D`|refs, with and without ()|`%S`|ref it was found by|
+|`%N`|notes|`%(trailers)`|trailers|
+|`%G?` `%GS`|signature state, signer|`%gd` `%gs`|reflog selector, text|
+|`%n` `%x00`|newline, NUL byte|`%%`|a percent sign|
+|`%C(auto)`|colour as usual|`%C(red)` `%C(reset)`|set a colour|
+|`%<(20)`|pad to 20 columns|`%>(20)`|align right|
+`%(trailers:key=Reviewed-by,valueonly)` prints chosen trailers. Named formats: `oneline`, `short`, `medium`, `full`, `fuller`, `reference`, `email`, `raw`.
+
+== Dates on output
+|`--date=`|Example|
+|`iso`|2026-09-01 10:12:44 +0200|
+|`iso-strict`|2026-09-01T10:12:44+02:00|
+|`short`|2026-09-01|
+|`relative`|4 months ago|
+|`human`|Tue Sep 1 10:12|
+|`rfc`|Tue, 1 Sep 2026 10:12:44 +0200|
+|`unix`|1788250364|
+|`format:%Y week %V`|2026 week 36|
+Add `-local` to use your own time zone, for example `--date=iso-local`.
+
+== Merges in log and show
+--diff-merges=first-parent :: What the merge brought into this branch
+--dd :: Short for the above plus `-p`
+-m :: Compare with each parent separately
+-c, --cc :: Combined diff; `--cc` hides uninteresting hunks and is the default for `show`
+--remerge-diff :: Redo the merge and show how the committed result differs: reveals manual conflict work
+
+== Blame
+git blame <file> :: Last commit to touch each line
+git blame -L 40,60 <file> :: A line range; `-L :func` for a function
+git blame -w <file> :: Ignore whitespace changes
+git blame -M <file> :: See through moves within a file
+git blame -C -C -C <file> :: And copies from other files
+git blame <commit>^ -- <file> :: Continue from before a commit
+git blame --ignore-rev <commit> <file> :: Skip a mass reformat
+git blame --ignore-revs-file <list> :: Skip all listed commits
+git blame --reverse <a>..<b> -- <file> :: When did each line last exist?
+git blame --color-by-age <file> :: Recent lines stand out
+git config set blame.ignoreRevsFile .git-blame-ignore-revs :: Apply a project's list
+
+== Searching files: git grep
+git grep <regex> :: Search tracked files, quickly
+git grep -n -i <regex> :: Line numbers; ignore case
+git grep -w <word> :: Whole words; `-F` for fixed text, `-P` for Perl regex
+git grep -l, -c <regex> :: Only file names; counts
+git grep -p <regex> :: Show the enclosing function; `-W` prints all of it
+git grep -e <a> --and -e <b> :: Both on one line
+git grep --all-match -e <a> -e <b> :: Both somewhere in the file
+git grep <regex> <commit> -- <path> :: Search an old version
+git grep --cached <regex> :: Search the index
+git grep --untracked <regex> :: Include untracked files
+git grep -O <regex> :: Open matches in the pager
+
+== Summaries
+git shortlog -sn :: Commits per author
+git shortlog -sn --no-merges v2.0.. :: Since a release
+git shortlog --group=trailer:reviewed-by -sn :: Count reviews
+git diff --stat v2.0 v2.1 :: Change between releases
+git diff --dirstat v2.0 v2.1 :: By directory
+git rev-list --count HEAD :: Number of commits
+git log --format=%an | sort -u :: Everyone who contributed
+git last-modified -r <path> :: Last commit to touch each file (2.52)
+git name-rev <commit> :: Describe a commit relative to a ref
+git describe --contains <commit> :: First tag that includes it
+git show-branch main topic :: Compare branch tips in columns
+
+== One identity per person: .mailmap
+```
+Ana Ruiz <ana@example.com>
+Ana Ruiz <ana@example.com> <ana@old.example>
+Li Wei <li@example.com> liwei <lw@laptop.local>
+```
+`log` and `shortlog` apply it, `blame` too. Test with `git check-mailmap "<ana@old.example>"`.
+
+== Notes
+git notes add -m <text> <commit> :: Attach text without changing the commit
+git notes show <commit> :: Read it; `git log` shows notes too
+git notes append, git notes edit :: Change it
+git push origin refs/notes/commits :: Notes must be pushed by name
+
+== Graph display
+--decorate=full, --no-decorate :: Full ref names; none
+--decorate-refs=<pattern> :: Only these refs
+--simplify-by-decoration :: Only commits that have a ref: a map of branches
+--graph-lane-limit=<n> :: Limit the width of the graph (2.55)
+git log --graph --simplify-by-decoration --all --oneline :: A one-page overview of a repository
+gitk --all :: Graphical browser; also `git gui` and `git instaweb`

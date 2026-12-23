@@ -1,0 +1,233 @@
+@num 16
+@title What changed, 2005 to 2014
+@subtitle Git 0.99 to 1.9: from a weekend's kernel tool to the standard, the most significant changes only
+@group past
+@order strict
+@badge 0.99 to 1.9
+@hero t16
+@hero_h 560
+
+== Origins, April 2005
+The Linux kernel lost the free use of BitKeeper. Linus Torvalds wrote the first version of Git in days; it was managing its own source on 7 April 2005 and the kernel within weeks. Junio C Hamano has maintained it since July 2005.
+- Design goals: speed, support for thousands of parallel branches, full distribution, and protection against corruption.
+
+== 0.99 to 1.4 (2005 to 2006)
+- Packfiles, the network protocol, tags and `git log` take shape.
+- **1.0**, December 2005: the first stable release.
+- Pickaxe search, rename detection, `rerere`, reflogs, and packed refs arrive along the way.
+The basic model has not changed since: a repository from 2005 can still be read by Git today.
+
+
+== 1.5.0 (Feb 2007)
+The release that made Git usable by ordinary people.
+- Detached `HEAD`: check out any commit or tag.
+- Reflogs on by default in repositories with a working tree.
+- `git remote` and `git gc`: name other repositories; tidy up your own.
+- Clones use `refs/remotes/` for tracking branches.
+```
+$ git checkout v2.6.20      # look at a release
+$ git log -g                # where was I?
+$ git remote add linus <url>
+```
+Before this, checking out a tag required making a branch for it, and fetched branches mixed with your own.
+
+
+== 1.5.1 (Apr 2007)
+- `git bisect run` automates bug hunting.
+- `git mergetool` and `git bundle`: resolve conflicts in a graphical tool; carry commits in a file.
+```
+$ git bisect run make test
+$ git bundle create work.bundle v1.0..main
+```
+
+
+== 1.5.2 (May 2007)
+- `gitattributes`: per-path line endings, filters and merge drivers.
+- Low-level support for nested repositories.
+```
+*.jpg  -text -diff
+*.sh   eol=lf
+```
+The example uses the present-day attribute names.
+
+
+== 1.5.3 (Sep 2007)
+- `git submodule`: keep other projects at fixed commits inside yours.
+- `git stash`: set unfinished work aside.
+- `git rebase --interactive`: reorder, edit and combine commits.
+- `git filter-branch`: rewrite every commit of a branch.
+- `git log --follow`: follow one file across renames.
+```
+$ git stash
+$ git rebase -i HEAD~5
+$ git submodule add <url> lib/parser
+```
+
+
+== 1.5.4 (Feb 2008)
+- `git commit` and `git status` rewritten from shell to C.
+- `git push --mirror`: make a remote an exact copy.
+- Plans announced to keep only `git` itself on `PATH`.
+Moving the main commands from shell to C made Git fast on every platform, above all on Windows. The work went on for more than fifteen years.
+
+
+== 1.5.5 and 1.5.6 (Apr, Jun 2008)
+- One connection instead of two for `git fetch`.
+- `git branch --merged` and `--no-merged`: which branches have been integrated.
+```
+$ git branch --merged main   # safe to delete
+```
+
+
+== 1.6.0 (Aug 2008)
+- Dashed commands such as `git-commit` leave the `PATH`; write `git commit`.
+- Smaller packs by default, with version 2 indexes.
+- Stash entries never expire by default.
+The old dashed names confused completion and filled `PATH` with more than 100 programs. Scripts can still find them through `git --exec-path`.
+
+
+== 1.6.1 (Dec 2008)
+- `git diff --staged`: compare what you staged with the last commit.
+- `git add -N`: record that a file will be added.
+`--staged` is an easier name for `--cached`. Intent to add (`-N`) lets a new file appear in `git diff` before it is staged.
+
+
+== 1.6.2 (Mar 2009)
+- `git diff --patience`: a diff that lines up unique lines first.
+- `@{-1}` and `git checkout -` for the previous branch.
+Patience diff keeps functions together where the default algorithm matches stray braces.
+
+
+== 1.6.3 (May 2009)
+- `git difftool`: view changes in a graphical tool.
+- `push.default`: choose which branches a plain push sends.
+- `--format` as the new spelling of `--pretty`.
+```
+$ git difftool -t meld main..topic
+$ git log --format="%h %an %s"
+```
+
+
+== 1.6.6 (Dec 2009)
+- **Smart HTTP**: efficient fetch and push over ordinary web servers.
+- `git fetch --all`: update from every remote at once.
+- `reword` in interactive rebase.
+- `git notes`: attach text to a commit without changing it.
+Until then, fetching over HTTP meant downloading whole packs file by file. Smart HTTP gave the web the same negotiated transfer as SSH, and made today's hosting sites practical.
+
+
+== 1.7.0 (Feb 2010)
+- Sparse checkout, first version.
+- `@{upstream}`: name the branch yours is based on.
+- Pushing into a checked-out branch is refused.
+- `fixup` and `--autosquash` in rebase: mark a fix, and have rebase fold it in.
+```
+$ git commit -m "fixup! Add parser"
+$ git rebase -i --autosquash @{upstream}
+```
+
+
+== 1.7.1 and 1.7.2 (2010)
+- `git reset --keep`: move a branch without losing local edits.
+- `git checkout --orphan`: start a branch with no history.
+- `core.eol` and the `text` attribute.
+- `git diff --word-diff`: show changed words instead of lines.
+- `git cherry-pick` accepts a range.
+```
+$ git cherry-pick main~4..main~2
+$ git diff --word-diff README
+```
+`--keep` moves the branch but refuses to destroy local edits, a safer `--hard`.
+
+
+== 1.7.3 and 1.7.4 (2010 to 2011)
+- `exec` in interactive rebase.
+- `git log -G`: find commits whose changed lines match a pattern.
+- `git commit --fixup` and `--squash`: prepare commits for a later `--autosquash`.
+```
+$ git commit --fixup=<commit>
+$ git log -G"max_size" -- src/
+```
+
+
+== 1.7.5 to 1.7.8 (2011)
+- `core.abbrev`: set how many digits short hashes have.
+- `git diff --histogram`: an improved patience diff, taken from JGit.
+- `git stash --include-untracked`: stash new files as well.
+- `git cherry-pick --continue` for several commits.
+Work that is not yet tracked can now be stashed, and a multi-commit cherry-pick that hits a conflict can be continued or abandoned.
+
+
+== 1.7.9 (Jan 2012)
+- Credential helpers.
+- `git commit -S`: GPG-signed commits.
+- Pulling a signed tag records it in the merge.
+Passwords for HTTPS no longer have to be typed or kept in a file. The system keychain can supply them.
+
+
+== 1.7.10 (Apr 2012)
+- `git merge` opens an editor for the message.
+- `include.path` in configuration.
+- `git clone --single-branch`: fetch only the branch you need.
+Opening the editor invites people to explain why they merged. `--no-edit` skips it.
+
+
+== 1.7.11 and 1.7.12 (2012)
+- `push.default` gains `simple`.
+- `git rebase --root` without `--onto`.
+- Configuration may live in `$HOME/.config/git/config`.
+```
+$ git config push.default simple
+```
+This safer mode became the default in 2.0.
+
+
+== 1.8.0 (Oct 2012)
+- `git branch --set-upstream-to`: set which remote branch to track.
+```
+$ git branch -u origin/main
+```
+Replaces `--set-upstream`, whose argument order many people got wrong.
+
+
+== 1.8.2 (Mar 2013)
+- `**` in ignore and attribute patterns.
+- `git check-ignore`: find out which rule ignores a file.
+- The `pre-push` hook.
+```
+$ git check-ignore -v build/out.o
+.gitignore:3:build/     build/out.o
+```
+
+
+== 1.8.3 (May 2013)
+- `remote.pushdefault`: triangular workflows.
+```
+$ git config remote.pushdefault myfork
+```
+Fetch from one place and push to another.
+
+
+== 1.8.4 (Aug 2013)
+- `git log -L`: history of lines.
+- `git rebase --autostash`: stash edits before, restore them after.
+```
+$ git log -L '/^main/,/^}/:app.c'
+$ git log -L 10,25:README.md
+```
+
+
+== 1.8.5 (Nov 2013)
+- `git push --force-with-lease`: force, but only over what you last saw.
+- `git -C <path>`: run as if started in another directory.
+```
+$ git push --force-with-lease
+$ git -C ../other status
+```
+A lease refuses to overwrite commits you have not seen. Use it in place of `--force`.
+
+
+== 1.9 (Feb 2014)
+- Fetching from and pushing from shallow clones.
+- `git fetch --tags` adds tags to a normal fetch instead of replacing it.
+Shallow clones become useful for daily work, not only for a first look at a project.

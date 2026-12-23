@@ -1,0 +1,193 @@
+@num 10
+@title Undo, recover and debug
+@subtitle How to get out of trouble, get lost work back, and find the commit that broke things
+@group share
+@hero undo
+@hero_h 530
+
+== Before you try to fix anything
+```
+$ git status                  # what state am I in?
+$ git log --oneline --graph --all -20
+$ git reflog -20              # how did I get here?
+$ git stash push -u -m safety  # park uncommitted work
+$ git branch backup           # pin the current commit
+```
+A backup branch and a stash let you return to this point. For full safety, copy the whole directory, `.git` included.
+
+== Can it be recovered?
+|What|Recoverable?|How|
+|Committed, then reset or rebased away|Yes, for weeks|reflog|
+|Deleted branch|Yes|reflog, `fsck`|
+|Dropped stash|Usually|`fsck --unreachable`|
+|Staged, then overwritten|Usually|`fsck --lost-found`|
+|Never staged, overwritten|No|editor history or backup|
+|Untracked, removed by `clean`|No|backup|
+Unreachable objects are kept for at least two weeks, longer while a reflog mentions them.
+
+== Fixing the last commit
+git commit --amend --no-edit :: Forgot a file: stage it, then this
+git commit --amend -m <text> :: Wrong message
+git commit --amend --reset-author --no-edit :: Wrong name or e-mail
+git reset --soft HEAD~1 :: Undo it, keep everything staged
+git reset HEAD~1 :: Undo it, keep the files, nothing staged
+git reset --hard HEAD~1 :: Undo it and discard the changes
+git rm --cached <file> && git commit --amend :: A file should not be in it
+
+== Committed on the wrong branch
+```
+# it should have been a new branch
+$ git branch topic            # keep the commits here
+$ git reset --keep HEAD~2     # take main back two
+$ git switch topic
+# it belongs on an existing branch
+$ git switch topic
+$ git cherry-pick main        # copy the latest commit
+$ git switch main
+$ git reset --keep HEAD~1
+```
+
+== Fixing an older commit
+git commit --fixup=<commit> && git rebase -i --autosquash <commit>^ :: Change its content
+git history reword <commit> :: Change its message
+git history drop <commit> :: Remove it (2.56)
+git rebase --onto <commit>^ <commit> :: Remove it, in any version
+git restore -s <commit>^ <path> :: Bring back only one file from before it
+git revert <commit> :: It is already shared
+
+== The reflog
+Git records each movement of `HEAD` and of every branch, locally, whatever caused it.
+```
+$ git reflog
+c3e9f4b HEAD@{0}: rebase (finish): returning to
+        refs/heads/topic
+9b03d71 HEAD@{1}: rebase (start): checkout main
+4ca2acc HEAD@{2}: commit: Debug output
+a1b2c3d HEAD@{3}: checkout: moving from main to topic
+$ git reset --hard HEAD@{2}     # as it was before
+```
+git reflog show <branch> :: For one branch; cleaner for undoing a rebase
+git log -g --date=iso :: As a log with times
+git diff @{1} :: What did the last operation change?
+git reflog list :: Which refs have a reflog
+git reflog expire --expire=now --all :: Delete the safety net
+gc.reflogExpire :: 90 days by default
+gc.reflogExpireUnreachable :: 30 days by default
+! The reflog is local. A fresh clone has none, and a bare server repository keeps none by default.
+
+== Getting lost work back
+```
+# a deleted branch
+$ git reflog | grep "moving from topic"
+$ git branch topic 4ca2acc
+# a dropped stash: look for "WIP on" or "On main"
+$ git fsck --no-reflogs --unreachable |
+    awk '/commit/ {print $3}' |
+    xargs git log --no-walk --merges --oneline
+$ git stash store -m "rescued" <hash>
+# a file that was staged but never committed
+$ git fsck --lost-found       # written to
+$ ls .git/lost-found/other    # this directory
+```
+
+== Detached HEAD
+You checked out a commit, tag or remote branch instead of a local branch. Nothing is wrong; commits simply have no branch to hold them.
+git switch -c <name> :: Keep the work: make a branch here
+git switch - :: Nothing to keep: go back
+git branch <name> <hash> :: Left already? Git printed the hash; the reflog has it too
+
+== Stuck in the middle
+|State|Go on|Give up|
+|Merge|`git merge --continue`|`git merge --abort`|
+|Rebase|`git rebase --continue`|`git rebase --abort`|
+|Cherry-pick|`git cherry-pick --continue`|`git cherry-pick --abort`|
+|Revert|`git revert --continue`|`git revert --abort`|
+|am|`git am --continue`|`git am --abort`|
+|Bisect|`git bisect good` or `bad`|`git bisect reset`|
+
+== Undoing what was pushed
+git revert <commit> && git push :: The normal answer
+git revert -m 1 <merge> :: Undo a merged pull request
+git revert --no-commit <a>..<b> :: A range as one commit
+git push --force-with-lease :: Only for a branch that is yours alone
+### A secret was pushed
+- **Revoke the secret first.** Assume it has been copied.
+- Remove it from history with `git filter-repo --replace-text <file>` or `--invert-paths --path <file>`.
+- Force-push every branch and tag, and ask everyone to clone again.
+- Ask the hosting service to drop cached views and old pull request refs.
+
+== Bisect: find the commit that broke it
+%% bisect
+A binary search: 1,000 commits need about 10 tests.
+```
+$ git bisect start HEAD v2.0      # bad, then good
+Bisecting: 337 revisions left to test after this
+$ make test                       # try this commit
+$ git bisect good                 # or: bad, skip
+9b03d7142c6f… is the first bad commit
+$ git bisect reset
+```
+git bisect run <script> :: Automatic. Exit 0 good, 1 to 127 bad, 125 skip, 128 and up stop
+git bisect start -- <path> :: Only commits touching a path
+git bisect start --first-parent :: Test merges, not the commits inside
+git bisect start --term-old=fast --term-new=slow :: Use your own words
+git bisect skip <a>..<b> :: Leave out commits that do not build
+git bisect log > <file> :: Save; `git bisect replay <file>` repeats it
+git bisect visualize :: Show what is left
+git bisect run --reset-when-found <script> :: Clean up at the end (2.56)
+```
+$ git bisect start HEAD v2.0
+$ git bisect run sh -c 'make || exit 125; ./test-login'
+```
+
+== Common messages
+|Git says|Meaning and cure|
+|`not a git repository`|Wrong directory, or `.git` is missing|
+|`detected dubious ownership`|Another user owns it. If you trust it: `git config set --global --append safe.directory <path>`|
+|`Your local changes would be overwritten`|Commit or stash first|
+|`refusing to merge unrelated histories`|No common commit. Wrong remote? Otherwise `--allow-unrelated-histories`|
+|`Unable to create index.lock`|Another Git is running, or one crashed. Check, then delete the file|
+|`pathspec did not match any files`|Typing error, or wrong directory|
+|`src refspec main does not match any`|No commit yet, or the branch has another name|
+|`Permission denied (publickey)`|SSH key is not loaded or not registered|
+|`bad object`, `missing blob`|Damage. See the next panel|
+
+== Repairing a damaged repository
+git fsck --full :: Check every object and link
+git fsck --connectivity-only :: Faster: only check that all exist
+```
+$ cp -a repo repo-copy           # always work on a copy
+$ git fetch --refetch origin     # download objects again
+$ rm .git/index && git reset     # rebuild a broken index
+$ git hash-object -w <file>      # re-create a lost blob
+```
+Damage comes from disks, copying a live repository, or cloud-sync folders. Back up with `git bundle` or `git clone --mirror`, not by syncing `.git`.
+
+== Watching Git work
+GIT_TRACE=1 git <cmd> :: Subcommands, aliases and hooks it runs
+GIT_TRACE_SETUP=1 :: How it found the repository
+GIT_TRACE_CURL=1 :: HTTP requests; secrets are hidden
+GIT_TRACE_PACKET=1 :: Protocol messages
+GIT_TRACE_PERFORMANCE=1 :: Time per command
+GIT_TRACE2_EVENT=<file> :: Everything, as JSON lines
+git bugreport --diagnose :: Collect details for a report
+git var -l :: The values Git works with
+
+== Undo a rebase or a merge
+```
+$ git rebase main             # this went badly
+$ git reflog topic -3
+c3e9f4b topic@{0}: rebase (finish): ...
+4ca2acc topic@{1}: commit: Debug output
+$ git range-diff main topic@{1} topic
+$ git reset --hard topic@{1}
+```
+`ORIG_HEAD` also holds the old position, until the next command that moves it.
+
+== A file from the past
+git log --oneline -- <path> :: Find a version
+git show <commit>:<path> > old.txt :: Look at it beside the new one
+git restore -s <commit> <path> :: Put it back
+git log --diff-filter=D -1 --format=%h -- <path> :: Which commit deleted it?
+git restore -s <commit>^ <path> :: Restore from just before that
+git checkout <commit> -- <path> :: The same, and staged

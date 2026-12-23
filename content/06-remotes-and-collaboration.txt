@@ -1,0 +1,171 @@
+@num 6
+@title Remotes and collaboration
+@subtitle Clone, fetch, pull, push, refspecs, tags, forks and everything in between
+@group share
+@hero remotes
+@hero_h 690
+
+== Cloning
+git clone <url> :: Full clone; adds remote `origin`
+git clone -o <name> <url> :: Call the remote something else
+git clone -b <branch> --single-branch <url> :: Only one branch's history
+git clone --revision=<rev> <url> :: One exact commit or ref, no branch (2.49)
+git clone --depth=<n> <url> :: Shallow: the last *n* commits
+git clone --shallow-since=<date> <url> :: Shallow by date
+git clone --filter=blob:none <url> :: Partial: file contents on demand
+git clone --sparse <url> :: Check out only top-level files at first
+git clone --recurse-submodules -j8 <url> :: With submodules, in parallel
+git clone --bare <url> :: No working tree, for servers
+git clone --mirror <url> :: Bare, and copies every ref exactly
+git clone --reference <repo> <url> :: Borrow objects from a local repository
+git clone --bundle-uri=<uri> <url> :: Start from a pre-made bundle, then fetch the rest
+git clone --ref-format=reftable <url> :: Use the newer ref storage
+
+== Managing remotes
+git remote -v :: List with URLs
+git remote add <name> <url> :: Add; `-f` fetches at once
+git remote rename <old> <new> :: Also renames tracking refs
+git remote remove <name> :: Remove it and its tracking refs
+git remote show <name> :: Branches, tracking and what is stale
+git remote set-url <name> <url> :: Change the address
+git remote set-url --push <name> <url> :: A different address for pushing
+git remote set-head <name> --auto :: Update `origin/HEAD` from the server
+git remote prune <name> :: Forget branches deleted there
+git ls-remote <url> :: List refs without cloning
+git ls-remote --symref origin HEAD :: Which is the default branch?
+
+== Fetching
+git fetch :: Update tracking refs; never touches your files
+git fetch --all :: Every remote
+git fetch -p :: Also delete tracking refs for deleted branches
+git fetch <remote> <branch> :: One branch; result also in `FETCH_HEAD`
+git fetch origin <src>:<dst> :: Write straight to a local branch you are not on
+git fetch origin pull/<id>/head:<branch> :: Get a GitHub pull request
+git fetch --tags, --no-tags :: All tags; none
+git fetch --depth=<n>, --deepen=<n> :: Change how much history a shallow clone has
+git fetch --unshallow :: Turn it into a full clone
+git fetch --refetch :: Download everything again, after changing a filter
+git fetch -j4 --multiple <a> <b> :: Several remotes in parallel
+git fetch --dry-run --porcelain :: What would change, for scripts
+fetch.prune, fetch.pruneTags :: Prune on every fetch
+fetch.all :: Plain `git fetch` contacts every remote
+remote.<name>.followRemoteHEAD :: Whether fetch updates `origin/HEAD`
+
+== Pulling
+`git pull` is `git fetch` followed by integrating the upstream branch.
+git pull --ff-only :: Only move forward; refuse to merge
+git pull --rebase :: Replay your commits on top
+git pull --rebase=merges :: The same, keeping local merges
+git pull --no-rebase :: Merge
+git pull --autostash :: Put local edits aside meanwhile
+git pull <remote> <branch> :: From somewhere else
+If histories diverged and you have not chosen, Git stops with "Need to specify how to reconcile divergent branches". Set `pull.ff=only` or `pull.rebase=true` once.
+
+== Pushing
+git push :: Current branch to its upstream
+git push -u origin <branch> :: Push and remember the upstream
+git push origin <src>:<dst> :: Different name on the other side
+git push origin HEAD :: Current branch under the same name
+git push origin --delete <branch> :: Delete there
+git push origin --all :: Every local branch; also spelled `--branches`
+git push origin --tags :: Every tag
+git push --follow-tags :: Commits plus annotated tags that point at them
+git push --atomic origin main v2.1 :: All refs or none
+git push --dry-run :: Show what would happen
+git push --force-with-lease=<ref>:<hash> :: Overwrite only this exact old value
+git push -o ci.skip :: Send a push option; meaning depends on the server
+git push --prune origin 'refs/heads/*' :: Delete remote branches you no longer have
+git push --mirror <url> :: Make the remote identical, deletions included
+git push --signed=if-asked :: Attach a signed push certificate
+git push --no-verify :: Skip the `pre-push` hook
+git push <group> :: Push to every remote in `remotes.<group>` (2.55)
+
+== Why a push is rejected
+|Message|Meaning|What to do|
+|`non-fast-forward`|Your branch is behind the remote one|`git pull --rebase`, then push|
+|`fetch first`|The remote has commits you lack|`git fetch`, integrate, push|
+|`stale info`|The lease check failed|Fetch and look before forcing|
+|`already exists`|The tag exists there|Choose a new tag name|
+|`pre-receive hook declined`|A server rule, such as a protected branch|Open a pull request|
+|`no upstream branch`|Nothing to push to yet|`git push -u origin HEAD`|
+
+== Ahead, behind, tracking
+```
+$ git status -sb
+## topic...origin/topic [ahead 2, behind 1]
+$ git rev-list --left-right --count @{u}...HEAD
+1       2
+$ git log --oneline HEAD..@{u}    # incoming
+$ git log --oneline @{u}..HEAD    # outgoing
+```
+@{u}, @{upstream} :: The branch you integrate from
+@{push} :: The branch `git push` would update
+branch.<name>.remote / .merge :: Where upstream is recorded
+branch.<name>.pushRemote :: Push somewhere else
+These counts compare with your last fetch, not with the server right now.
+
+== A contribution, step by step
+```
+$ git clone git@example.com:you/app.git && cd app
+$ git remote add upstream https://example.com/project/app
+$ git config set remote.pushDefault origin
+$ git fetch upstream
+$ git switch -c fix-login upstream/main
+$ git commit -am "Fix login redirect loop"
+$ git push -u origin HEAD        # then open a pull request
+# main moved on? Update before the final review:
+$ git fetch upstream && git rebase upstream/main
+$ git push --force-with-lease
+# merged? Clean up:
+$ git switch main && git pull --ff-only upstream main
+$ git branch -D fix-login && git push origin -d fix-login
+```
+
+== Tags and releases
+git tag :: List
+git tag -l "v2.*" --sort=-v:refname :: Newest version first
+git tag -a <name> -m <text> :: Annotated: an object with author, date and message
+git tag <name> :: Lightweight: just a name
+git tag -s <name> :: Annotated and signed; `-v` verifies
+git tag -a <name> <commit> :: Tag an older commit
+git tag -d <name> :: Delete locally
+git push origin <name> :: Tags are not pushed by default
+git push origin -d <name> :: Delete there
+git tag --contains <commit> :: Which releases have this fix?
+git describe :: Name a commit: `v2.1-14-g9b03d71`
+git archive --prefix=app-2.1/ -o app.tar.gz v2.1 :: Make a source archive
+> Never move a published tag. People who fetched the old one keep it, and `git fetch` will not correct it.
+
+== URLs
+|Form|Use|
+|`https://host/path.git`|Works through most firewalls; token or helper for sign-in|
+|`git@host:path.git`|SSH, short form. A port needs the long form|
+|`ssh://git@host:2222/path.git`|SSH, long form|
+|`/srv/git/app.git`|Local path; clones with hard links|
+|`file:///srv/git/app.git`|Local, using the normal transport|
+|`git://host/path.git`|Unencrypted and unauthenticated. Avoid|
+|`../lib.bundle`|A bundle file|
+`git url-parse -c host <url>` extracts one part of any of these (2.55).
+
+== Bundles: Git without a network
+git bundle create app.bundle --all :: Everything in one file
+git bundle create new.bundle main ^v2.1 :: Only what is new since a tag
+git bundle verify <file> :: Is it complete, and what does it need?
+git clone app.bundle <dir> :: Clone from the file
+git fetch ../new.bundle main :: Fetch from it
+Also useful as a backup: one file that holds all refs and history.
+
+== Working by e-mail
+git format-patch -3 :: One mail per commit, last three
+git send-email --to=<list> *.patch :: Send them
+git am <mbox> :: Apply mails as commits
+git request-pull <start> <url> :: Text asking someone to pull
+
+== Slow or failing connections
+git -c http.version=HTTP/1.1 fetch :: Work around proxy trouble
+http.proxy, http.<url>.proxy :: Use a proxy
+http.postBuffer :: Rarely the cure; raises memory use
+http.maxRetries, http.retryAfter :: Retry when the server says 429, too many requests; off by default
+GIT_CURL_VERBOSE=1 git fetch :: Show the HTTP exchange
+GIT_SSH_COMMAND="ssh -v" git fetch :: Show the SSH exchange
+ssh -T git@<host> :: Test your key
