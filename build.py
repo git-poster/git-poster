@@ -6,11 +6,17 @@
   ./build.py 4 11            only posters 4 and 11
   ./build.py -f pdf svg      choose formats
   ./build.py --dpi 300       larger PNGs (21600 x 14400; about 2 GB RAM each, so add -j 1)
+
+Whenever PDFs are built, output/git-posters.pdf is also made: all posters in
+order, one per page, with a bookmark for each. With poster numbers given, the
+other posters are taken from the PDFs already in output/pdf/.
 """
 import argparse
 import concurrent.futures
 import pathlib
 import tempfile
+
+import pymupdf
 
 from gitposters import canvas, layout
 
@@ -37,6 +43,27 @@ def one(job):
     return "\n".join([f"{p.stem:32s} body {info['body']:.1f} pt   column slack {slack}"] + [f"   note: {m}" for m in info["notes"]])
 
 
+def combine(files, out):
+    """Join the single PDFs, in poster order, into one file with bookmarks."""
+    srcs = [out / "pdf" / f"{p.stem}.pdf" for p in files]
+    missing = [s.name for s in srcs if not s.exists()]
+    if missing:
+        return f"{COMBINED} not made: {len(missing)} of {len(srcs)} poster PDFs missing (first {missing[0]}); build all PDFs once"
+    doc, toc = pymupdf.open(), []
+    for s in srcs:
+        with pymupdf.open(s) as one:
+            toc.append([1, one.metadata["title"] or s.stem, len(doc) + 1])
+            doc.insert_pdf(one)
+    doc.set_toc(toc)
+    doc.set_metadata({"title": f"Git posters 1-{len(srcs)}", "creator": "git-poster",
+                      "subject": f"{len(srcs)} Git reference posters, 72 x 48 in, one per page"})
+    doc.save(out / COMBINED, garbage=4, deflate=True)  # garbage=4 stores each font once, not once per page
+    return f"{COMBINED}: {len(srcs)} pages, {(out / COMBINED).stat().st_size / 2**20:.1f} MiB"
+
+
+COMBINED = "git-posters.pdf"
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("numbers", nargs="*", type=int)
@@ -54,6 +81,8 @@ def main():
     with concurrent.futures.ProcessPoolExecutor(min(a.jobs, len(jobs))) as ex:
         for line in ex.map(one, jobs):
             print(line, flush=True)
+    if "pdf" in a.formats:
+        print(combine(files, a.out))
 
 
 if __name__ == "__main__":

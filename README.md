@@ -1,6 +1,7 @@
 # Git posters
 
-Twenty landscape posters, 6 ft x 4 ft (72 x 48 in), each as PDF, SVG and PNG.
+Twenty landscape posters, 6 ft x 4 ft (72 x 48 in), each as PDF, SVG and PNG,
+plus `git-posters.pdf`: all twenty in order, one per page, with a bookmark for each.
 
 Download them from the [releases page](https://github.com/git-poster/git-poster/releases/latest), or build them yourself (see Building).
 
@@ -47,6 +48,9 @@ Needs Python 3 and PyMuPDF (`pip install -r requirements.txt`).
 ./build.py 4 --dpi 300 -j 1
 ```
 
+Building PDFs also makes `output/git-posters.pdf` from the single PDFs, in poster order. When you rebuild only some
+posters, the others are taken from `output/pdf/`, so build all PDFs once first.
+
 The words are in `content/*.txt`, in a small markup explained at the top of `gitposters/layout.py`.
 The type size is chosen automatically, as large as fits, so a poster with more text gets smaller type.
 Diagrams are in `gitposters/diagrams.py`. Poster 15's content is generated: change `tools/make_command_index.py`, not the text file.
@@ -54,7 +58,7 @@ Diagrams are in `gitposters/diagrams.py`. Poster 15's content is generated: chan
 ## Checking
 
 ```
-tools/check_output.py                  # page size, fonts, live text, PNG size
+tools/check_output.py                  # page size, fonts, live text, PNG size, combined PDF
 tools/check_content.py <git source>    # commands, options and settings against the manual pages
 tools/check_history.py <git source>    # each version's terms against its release notes
 tools/first_release.py <git clone> --autostash    # first release whose documentation mentions a term
